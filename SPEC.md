@@ -1,0 +1,611 @@
+# Duevio AI OCR — `.daiocr` File Format Specification
+
+**Version:** 0.1 (draft)
+**Status:** draft — open for feedback, not yet stable
+**Date:** 2026-12-08
+**Editor:** Duevio AI Department
+**Schema:** [`schema/daiocr-0.1.schema.json`](schema/daiocr-0.1.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
+
+---
+
+## 1. Purpose
+
+A `.daiocr` file is a **JSON** file that always accompanies a scanned document (PDF or image).
+It is created (or rewritten) by the OCR engine every time the document is read, and it contains:
+
+1. a **short description** of the content (max 300 characters);
+2. the **classification** of the document type;
+3. the **key entities** (persons and organizations) mentioned in the document;
+4. the extracted **structured data**, with a fixed structure that depends on the document type;
+5. the **text of every page**, individually selectable.
+
+The goal is that anyone (a program, a database, another AI) can understand what a document contains
+**without running OCR again** and without opening the original file.
+
+---
+
+## 2. Principles
+
+| # | Principle | In practice |
+|---|---|---|
+| P1 | **Lives next to the original** | Same folder, same name + `.daiocr`. |
+| P2 | **Always the same structure** | Every defined field is always present. If the document does not contain the data, the value is `null` (or an empty list `[]`). Fields are never omitted. |
+| P3 | **Never invent** | Only what is read in the document is filled in. Data that is inferred rather than read must be flagged with a `warning` of code `INFERRED` (§5.7). |
+| P4 | **European by design** | No field is specific to a single country. National identifiers (Italian codice fiscale, REA, SIREN, HRB…) are entries in a list with scheme + country. |
+| P5 | **English for everything technical** | The whole protocol is in English: field names, enumerated values, codes, warning codes and messages, schema, documentation. Field names are never translated. Values **read** from the document stay in the document's language; **generated** texts (descriptions) are in the language chosen by whoever runs the engine, declared in `generated_language` (§5.3). |
+| P6 | **Evolvable** | Each version adds document types. A reader must ignore fields it does not know. Document types live in a public registry with permanent IDs that only grows (§5.4.2). |
+
+---
+
+## 3. File name and location
+
+```
+scans/
+├── id_card_rossi.pdf
+├── id_card_rossi.pdf.daiocr      ← sidecar
+├── registry_extract_acme.jpg
+└── registry_extract_acme.jpg.daiocr
+```
+
+- **Rule (mandatory):** `<full original file name including extension>.daiocr` — e.g. `doc.pdf` → `doc.pdf.daiocr`.
+  The original extension is kept to avoid collisions (`doc.pdf` and `doc.jpg` in the same folder)
+  and so that the original can be found by simply removing `.daiocr`.
+- `source.file_name` must equal the `.daiocr` file name without the `.daiocr` suffix.
+- If the original is renamed or moved, the `.daiocr` must be renamed or moved with it.
+- Encoding: **UTF-8**, valid JSON, no BOM.
+- Proposed MIME type: `application/vnd.duevio.daiocr+json`.
+- The file contains the **SHA-256** hash of the original: if the original changes, the `.daiocr` can be detected as stale.
+
+### 3.1 History of previous versions
+
+When a document is processed again, the previous `.daiocr` is **kept** as history, but renamed so that it is
+clearly not the valid one.
+
+```
+scans/
+├── id_card_rossi.pdf
+├── id_card_rossi.pdf.daiocr          ← the ONLY valid file (latest processing)
+├── id_card_rossi.pdf.daiocr.old1     ← first processing (oldest)
+├── id_card_rossi.pdf.daiocr.old2
+└── id_card_rossi.pdf.daiocr.old3     ← processing just before the current one
+```
+
+- **Only the file named exactly `<original>.daiocr` is valid.** Any file with a `.oldN` suffix is history and must be
+  ignored by readers, indexers and databases.
+- On reprocessing, the producer renames the current `<original>.daiocr` to `<original>.daiocr.old<N>`, where `N` is the
+  highest existing number + 1 (starting from `old1`), then writes the new `<original>.daiocr`.
+  **Higher number = more recent.** Existing history files are never renamed or modified.
+- History files keep their content unchanged (including their own `processing.generated_at`).
+- Cleanup is up to the user: all history can be removed with a single filter, e.g. `*.daiocr.old*`.
+- The specification does not impose a maximum number of history files; a producer may offer a configurable limit
+  (deleting the oldest first).
+- If the original is renamed, moved or deleted, its history files follow the same rule as the `.daiocr` (§3, §10).
+
+---
+
+## 4. Overall structure
+
+```jsonc
+{
+  "daiocr_version": "0.1",            // specification version
+  "source":         { ... },          // the original file
+  "processing":     { ... },          // when it was generated, with which engines
+  "generated_language": "it",         // language of generated texts (ISO 639-1)
+  "summary":        "...",            // max 300 characters
+  "document_type":  { ... },          // classification
+  "documents":      [ ... ],          // documents contained in the file; [] unless multiple_documents (§5.4.1)
+  "key_entities":   { ... },          // key persons and organizations (ALWAYS present)
+  "data":           { ... },          // structured data, depends on the type; null for multiple_documents
+  "pages":          [ ... ],          // text page by page
+  "unreadable_fields": { ... },       // fields that are null because unreadable (§9.1)
+  "warnings":       [ ... ]           // reading problems, uncertain data
+}
+```
+
+The block order is designed for reading: whoever opens the file immediately sees *what it is* and *who it is about*;
+the long page text is at the end.
+
+---
+
+## 5. Common blocks
+
+### 5.1 `source`
+
+| Field | Type | Description |
+|---|---|---|
+| `file_name` | string | Name of the original file. |
+| `mime_type` | string | E.g. `application/pdf`, `image/jpeg`. |
+| `size_bytes` | integer | File size. |
+| `sha256` | string | Hash of the original file. |
+| `page_count` | integer | Number of pages (1 for an image). |
+
+### 5.2 `processing`
+
+Describes **how and when** the file was produced. The mandatory values are the generation timestamp and the revision number:
+engines are optional (the producer may choose not to declare them) and are then `null`,
+but the field is still present (principle P2).
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `generated_at` | string | **yes** | Date and time the `.daiocr` was generated, ISO 8601 with offset, e.g. `2026-12-08T10:15:00+01:00`. |
+| `revision` | integer | **yes** | Processing number for this original: `1` the first time, then +1 at each reprocessing. Equals the number of history files (§3.1) + 1. |
+| `producer` | object \| null | no | The program that wrote the file: `{ "name", "version" }`, e.g. `duevio-ai-ocr` `0.1.0`. |
+| `ocr_engine` | object \| null | no | The engine that read the page text: `{ "name", "version" }`, e.g. Tesseract `5.4`. |
+| `ai_engine` | object \| null | no | The AI engine that wrote descriptions, classification and data extraction: `{ "name", "version" }` (`version` = model/version). |
+| `detected_languages` | string[] | — | Languages detected in the document, ISO 639-1 (`it`, `en`, `de`…). `[]` if none detected. |
+
+The page count is not here but in `source.page_count` (§5.1), because it describes the document, not the processing.
+
+### 5.3 `generated_language` and `summary`
+
+**`generated_language`** — 2-letter **ISO 639-1** language code (`it`, `en`, `de`, `fr`, `es`…) stating the language
+of the texts **generated** by the engine:
+- `summary` (document description);
+- `data.company.activity_description` (company description);
+- `key_entities.*.context` (note on each key entity);
+- `documents[].description` (description of each document in a multi-document file);
+- in the future, any other text the engine writes rather than copies from the document.
+
+The language is **not set by the specification**: it is chosen by whoever runs the engine (configuration, user preference).
+The specification only requires declaring it. A reader finding `"en"` knows the descriptions are in English,
+even if the document is an Italian company registry extract.
+
+It does not apply to: values read from the document (names, addresses, `label`…), which stay as written,
+or to page text, whose language is in `pages[].language` and `processing.detected_languages`.
+
+> Note: ISO 639-1 is **lowercase** (`it` = Italian, `en` = English), so it cannot be confused with the
+> **uppercase** ISO 3166 country codes (`IT` = Italy) used elsewhere in the file.
+
+**`summary`** — string of **at most 300 characters** (Unicode, spaces included) describing the content in a way that is
+useful for search, written in the `generated_language`.
+Example (`"en"`): *"Italian electronic identity card of Mario Rossi, born in Milan on 1980-03-12, issued by the Municipality of Milan, valid until 2031-03-12."*
+
+### 5.4 `document_type`
+
+| Field | Type | Description |
+|---|---|---|
+| `type_id` | integer | **Required.** Stable ID of the type from the document type registry (§5.4.2), e.g. `1002` = identity card. |
+| `category` | enum | Top-level category (see table below). Determines the shape of `data`. |
+| `subtype` | string \| null | Specific type (see tables in §6 and §7). |
+| `label` | string \| null | Document name as it appears, in the original language (e.g. "Carta d'identità", "Visura ordinaria società di capitale"). |
+| `country` | string \| null | Issuing country, ISO 3166-1 alpha-2 (`IT`, `DE`, `FR`…). |
+| `confidence` | number | Classification confidence, 0–1. |
+
+**Categories v0.1**
+
+| `category` | Description | Section |
+|---|---|---|
+| `identity_document` | A person's identity document | §6 |
+| `company_registry_extract` | Company registry extract (e.g. Italian visura camerale) | §7 |
+| `other` | The type is recognized but has no data profile yet (e.g. contract, newspaper article, invoice). `subtype` is a free English `snake_case` name (`contract`, `newspaper_article`, `invoice`…); `data` = `null` | — |
+| `unknown` | The type cannot be recognized; `subtype` = `null`, `data` = `null` | — |
+| `multiple_documents` | The file contains **two or more** documents (e.g. identity card + registry extract scanned together); `subtype` = `null`, `data` = `null`, the documents are listed in `documents` | §5.4.1 |
+
+With `other`, `unknown` and `multiple_documents`, **all common blocks** are still filled in, including `key_entities`.
+The distinction also helps training: the most frequent `subtype` values under `other` show which profiles to add in later versions.
+
+#### 5.4.1 `documents` — files with several documents
+
+`documents` is always present: `[]` for a single document, **one record per document** contained in the file when
+`category` = `multiple_documents` — 2 records for an identity card + a registry extract, 10 records for 10 documents.
+
+```jsonc
+"documents": [
+  {
+    "pages": [1, 2],
+    "description": "Italian identity card of Mario Rossi, born in Milan on 1980-03-12, issued by the Municipality of Milan.",
+    "document_type": { "type_id": 1002, "category": "identity_document", "subtype": "identity_card", "label": "Carta di identità", "country": "IT", "confidence": 0.97 }
+  },
+  {
+    "pages": [3, 4, 5],
+    "description": "Registry extract of ACME S.r.l., Milan: sole director Mario Rossi, shareholders Mario Rossi and Giulia Bianchi.",
+    "document_type": { "type_id": 2001, "category": "company_registry_extract", "subtype": "registry_extract", "label": "Visura ordinaria società di capitale", "country": "IT", "confidence": 0.95 }
+  },
+  {
+    "pages": [6],
+    "description": "Letter from ACME S.r.l., signed by Mario Rossi, asking a bank to open a current account.",
+    "document_type": { "type_id": 9004, "category": "other", "subtype": "cover_letter", "label": null, "country": "IT", "confidence": 0.80 }
+  }
+]
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `pages` | integer[] | Pages of the file that belong to this document, in reading order. |
+| `description` | string | **Required.** Generated description of this document, max 300 characters, in `generated_language` (like `summary`, but for this document only). |
+| `document_type` | object | Classification of this document, same fields as §5.4 (`category` cannot be `multiple_documents`). |
+
+**Rules**
+- The AI must identify **which documents** the file contains and **which pages** belong to each one.
+- Every page of the file belongs to **exactly one** document; together the `pages` lists cover 1…`page_count`.
+  A blank page (e.g. a separator) goes with the document it follows.
+- Entries are ordered by their first page. Pages need not be contiguous (e.g. pages scanned out of order).
+- The top-level `document_type` describes the bundle: `category` = `multiple_documents`, `subtype` and `label` = `null`,
+  `country` = the common country or `null`, `confidence` = confidence that the split is correct.
+- **No structured data:** `data` = `null`, because the file is not a single document and type-specific fields
+  (document number, company name…) cannot be assigned to one profile. Split the file to get them.
+- **All names are collected:** `key_entities` lists every key person and organization read in all the documents,
+  with roles and `pages` merged; `pages` shows which document each entity comes from.
+- `summary` describes the whole bundle and names the documents it contains.
+
+#### 5.4.2 Document type registry and `type_id`
+
+All document types are listed in a **public registry** published with the specification:
+[`registry/document-types.json`](registry/document-types.json) (machine-readable) and
+[`registry/README.md`](registry/README.md) (tables). Each type has a **permanent numeric ID**, written in the file as
+`document_type.type_id` (and `documents[].document_type.type_id`), so a reader can recognize a document with one number,
+without parsing names.
+
+```jsonc
+"document_type": { "type_id": 1003, "category": "identity_document", "subtype": "driving_licence", ... }
+```
+
+**ID ranges** — each category has a block of 1000 IDs:
+
+| Range | `category` |
+|---|---|
+| 0 | `unknown` |
+| 1000–1999 | `identity_document` (1001 passport, 1002 identity card, 1003 driving licence, 1004 residence permit, 1999 other) |
+| 2000–2999 | `company_registry_extract` (2001 registry extract, 2002 beneficial ownership extract, 2999 other) |
+| 3000–7999 | reserved for future categories (invoices, financial statements…) |
+| 8000 | `multiple_documents` |
+| 9000–9999 | `other` (9000 = subtype not in the registry, 9001 contract, 9002 newspaper article…) |
+
+**Rules**
+- `type_id` is always present and never `null`: every combination of `category` / `subtype` has an ID
+  (`0` for unknown, `8000` for multiple documents, `9000` for an `other` subtype that is not in the registry).
+- `type_id`, `category` and `subtype` must match the registry. `category` and `subtype` are always written too,
+  so the file stays readable without the registry.
+- **Backward compatibility:** the registry only grows. IDs are never deleted, reused or changed in meaning;
+  a retired type stays with `status: "deprecated"` and `replaced_by`. A reader that finds an unknown `type_id`
+  (file written with a newer registry) must not fail and falls back on `category` / `subtype`.
+- Every change increases `registry_version`; each type records the spec version that introduced it (`since`).
+
+### 5.5 `key_entities` — always present
+
+This block is designed for **archiving / databases**: it lists every *relevant* person and organization found in the document,
+whatever the document type. It answers questions such as
+*"which documents mention Mario Rossi?"* or *"which documents concern ACME S.r.l.?"*.
+
+**The structure is always complete, but the data may be minimal.** An identity document gives name, birth date
+and identifiers; a newspaper article or a contract often gives only a name and a role. The structure does not change:
+**the only field that must have a value is the name** (`full_name` for persons, `name` for organizations); everything else
+is `null` or `[]` when the document does not provide it. All fields are defined even if, for many documents,
+they will stay empty.
+
+```jsonc
+"key_entities": {
+  "persons": [
+    {
+      "full_name": "Mario Rossi",        // REQUIRED: the name as written in the document
+      "given_names": "Mario",            // null if it cannot be split
+      "surname": "Rossi",
+      "birth_date": "1980-03-12",        // helps tell homonyms apart; null if absent
+      "roles": ["holder"],               // roles in the document; [] if uncertain
+      "affiliations": [                  // on whose behalf the person acts / which organization they are linked to
+        { "organization": "ACME S.r.l.", "role": "legal_representative" }
+      ],
+      "identifiers": [ { "scheme": "TIN", "country": "IT", "value": "RSSMRA00A00Z000X", "local_name": "Codice fiscale" } ],
+      "context": null,                   // short generated note: why the entity is relevant (max 200 chars, language = generated_language)
+      "is_primary": true,                // main subject of the document
+      "pages": [1]                       // pages where it appears
+    }
+  ],
+  "organizations": [
+    {
+      "name": "ACME S.r.l.",             // REQUIRED
+      "roles": ["subject"],
+      "identifiers": [ { "scheme": "VAT", "country": "IT", "value": "IT00000000001", "local_name": "Partita IVA" } ],
+      "context": null,
+      "is_primary": true,
+      "pages": [1, 2]
+    }
+  ]
+}
+```
+
+**Usage with different documents**
+
+| Document | Persons | Organizations |
+|---|---|---|
+| Identity card | the holder (`holder`, `is_primary`), with full data | — |
+| Company registry extract | directors, auditors, shareholders, attorneys, with their roles | the company (`subject`, `is_primary`), corporate shareholders (`shareholder`) |
+| Contract between A and B | the signatories (`signatory`), with `affiliations` to the organization they represent | A and B (`party`); both `is_primary` if the contract is between equals |
+| Newspaper article | persons mentioned (`mentioned`), the one the article is about with `is_primary`; often only the name and `context` | organizations mentioned (`mentioned`) |
+
+**Rules**
+- The same person or organization appears **only once**, with all roles and pages merged,
+  when the document shows it is the same entity.
+- **Homonyms**: two entities with the same name stay **separate** if the document allows telling them apart
+  (birth dates, identifiers, incompatible roles). When in doubt, keep them separate and add a `warning`.
+- **Uncertain roles**: `roles: []` rather than an invented role.
+- `is_primary` may be `true` for **none, one or several** entities (e.g. an article without a main subject: none).
+- Only *key* entities are included. **Excluded** are the persons and bodies that only *issue, certify or record*
+  the document: notaries, issuing authorities (municipality, police, ministry…), chambers of commerce and business
+  registers, the clerk who signed a stamp. When useful, they are kept in the type data instead
+  (e.g. `data.document.issuing_authority`, `data.registry`), not in `key_entities`.
+  Exception: they are included, with the normal roles, when they are themselves a subject of the content
+  (e.g. a newspaper article about a notary, a contract signed by a chamber of commerce as a party).
+
+**Role vocabulary v0.1** (extensible):
+- *Identity:* `holder`
+- *Companies and registries:* `subject`, `director`, `chairman`, `ceo`, `managing_director`, `sole_director`, `board_member`,
+  `statutory_auditor`, `auditor`, `shareholder`, `partner`, `beneficial_owner`, `legal_representative`,
+  `attorney`, `liquidator`, `founder`
+- *Contracts and deeds:* `party`, `signatory`, `guarantor`, `witness`
+- *General texts (articles, letters…):* `author`, `recipient`, `mentioned`
+- `other`
+
+### 5.6 `pages`
+
+```jsonc
+"pages": [
+  { "number": 1, "text": "REPUBBLICA ITALIANA\nCARTA DI IDENTITÀ\n...", "confidence": 0.98, "language": "it" },
+  { "number": 2, "text": "...", "confidence": 0.95, "language": "it" }
+]
+```
+
+- One entry per page, in order, numbered from 1. A single image counts as one page.
+- The number of entries always equals `source.page_count`: a page with no recognized text (blank, photo only,
+  unreadable) **keeps its number** with `"text": ""`.
+- `text` is the raw OCR text, with `\n` for line breaks.
+- A single page can be extracted simply with `pages[n-1]`.
+
+### 5.7 `warnings`
+
+List of strings or objects `{ "code", "message", "field" }` reporting: unreadable page, expired document,
+uncertain data, MRZ inconsistent with the visual zone, etc.
+Codes are `UPPER_SNAKE_CASE` and messages are in English.
+
+**Warning codes v0.1** (extensible): `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`,
+`POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`.
+
+---
+
+## 6. Category `identity_document`
+
+**Subtypes (`document_type.subtype`)** — IDs from the registry (§5.4.2)
+
+| `type_id` | `subtype` | Examples |
+|---|---|---|
+| 1001 | `passport` | Passport |
+| 1002 | `identity_card` | Identity card (paper or electronic), Italian carta d'identità, German Personalausweis, French CNI… |
+| 1003 | `driving_licence` | Driving licence (EU model) |
+| 1004 | `residence_permit` | Residence permit |
+| 1999 | `other_identity` | Other identity document |
+
+**`data` structure** — **identical for all subtypes**; fields a given document does not show stay `null`.
+
+```jsonc
+"data": {
+  "document": {
+    "type": "identity_card",            // = document_type.subtype
+    "number": "CA12345AB",
+    "issuing_country": "IT",
+    "issuing_authority": "Comune di Milano",
+    "place_of_issue": "Milano",
+    "issue_date": "2021-03-15",
+    "expiry_date": "2031-03-12",
+    "is_expired": false,                // computed at processing date
+    "mrz": "C<ITACA12345AB...",         // raw MRZ line(s), if present
+    "driving_categories": []            // driving licence only: [{ "category": "B", "issue_date": "...", "expiry_date": "..." }]
+  },
+  "holder": {
+    "surname": "Rossi",
+    "given_names": "Mario",
+    "full_name": "Mario Rossi",
+    "sex": "M",                          // M | F | X | null
+    "birth_date": "1980-03-12",
+    "birth_place": "Milano",
+    "birth_country": "IT",
+    "nationalities": ["IT"],             // citizenships (one or more), ISO 3166-1 alpha-2
+    "address": { /* see §8.1 */ },
+    "identifiers": [                     // tax code, TIN, personal number…
+      { "scheme": "TIN", "country": "IT", "value": "RSSMRA00A00Z000X", "local_name": "Codice fiscale" }
+    ],
+    "height_cm": 178,
+    "eye_color": null,
+    "marital_status": null
+  },
+  "additional_fields": {}                // other readable data not covered by the profile (see §8.4)
+}
+```
+
+---
+
+## 7. Category `company_registry_extract`
+
+**Subtypes** — IDs from the registry (§5.4.2)
+
+| `type_id` | `subtype` | Examples |
+|---|---|---|
+| 2001 | `registry_extract` | Visura camerale (IT), Handelsregisterauszug (DE), Extrait Kbis (FR), Companies House filing (UK), Nota simple mercantil (ES) |
+| 2002 | `beneficial_ownership_extract` | Beneficial ownership register extract |
+| 2999 | `other_company_document` | Other company registry document |
+
+**`data` structure**
+
+```jsonc
+"data": {
+  "company": {
+    "name": "ACME S.r.l.",
+    "legal_form": "Società a responsabilità limitata",
+    "legal_form_code": "SRL",            // local abbreviation
+    "status": "active",                  // active | inactive | in_liquidation | dissolved | bankrupt | unknown
+    "incorporation_date": "2015-06-01",
+    "registered_office": { /* registered office, address §8.1 */ },
+    "headquarters": null,                // principal / administrative office if different; null if the same or absent
+    "other_offices": [ { "type": "branch", "address": { } } ],   // local units, branches
+    "activity_description": "...",       // description of the business, max 300 words
+    "activity_codes": [ { "system": "ATECO", "code": "62.01", "description": "Produzione di software" },
+                        { "system": "NACE",  "code": "62.01", "description": null } ],
+    "identifiers": [
+      { "scheme": "VAT",                    "country": "IT", "value": "IT00000000001", "local_name": "Partita IVA" },
+      { "scheme": "TIN",                    "country": "IT", "value": "00000000001",   "local_name": "Codice fiscale" },
+      { "scheme": "COMPANY_REGISTRY_NUMBER","country": "IT", "value": "MI-1234567",    "local_name": "Numero REA" },
+      { "scheme": "EUID",                   "country": "IT", "value": "ITMI.00000000001", "local_name": null }
+    ],
+    "share_capital": { "amount": 10000.00, "paid_in": 10000.00, "currency": "EUR" },
+    "contacts": { "email": null, "certified_email": "acme@pec.example", "phone": null, "website": null }
+  },
+  "registry": {
+    "name": "Registro delle Imprese di Milano Monza Brianza Lodi",
+    "country": "IT",
+    "extract_date": "2026-11-30",
+    "document_number": "T 123456789"     // extract reference number
+  },
+  "officers": [                           // offices held: directors, auditors, attorneys…
+    { "person": { "full_name": "Mario Rossi", "birth_date": "1980-03-12", "identifiers": [ ] },
+      "roles": ["sole_director", "legal_representative"],
+      "appointment_date": "2015-06-01", "term_end": null }
+  ],
+  "shareholders": [                       // shareholders: persons or organizations
+    { "type": "person", "name": "Mario Rossi", "identifiers": [ ], "share_percentage": 60.0, "share_value": 6000.00 },
+    { "type": "organization", "name": "Beta Holding S.p.A.", "identifiers": [ ], "share_percentage": 40.0, "share_value": 4000.00 }
+  ],
+  "additional_fields": {}                // other readable data not covered by the profile (see §8.4)
+}
+```
+
+All `officers` and `shareholders` must **also** be listed in `key_entities` (§5.5).
+
+**`activity_description` — at most 300 words.** Describes what the company does, based on the corporate purpose
+and the business activity stated in the document. Unlike `summary` (300 *characters*, about the document), this limit is
+in **words** because corporate purpose clauses are often long: beyond 300 words it must be summarized, without adding
+activities the document does not state. Written in the `generated_language` (§5.3).
+
+---
+
+## 8. Shared types and conventions
+
+### 8.1 Address (`address`)
+
+```jsonc
+{
+  "full": "Via Roma 1, 20121 Milano (MI), Italia",   // as written in the document
+  "street": "Via Roma",
+  "house_number": "1",
+  "postal_code": "20121",
+  "city": "Milano",
+  "region": "MI",                                    // province / Land / département
+  "country": "IT"
+}
+```
+
+`full` is always filled in when there is an address; the split parts are best effort.
+
+### 8.2 Identifier (`identifier`)
+
+A single structure for **all** person and company identifiers in Europe:
+
+| Field | Description |
+|---|---|
+| `scheme` | Normalized type (list below). |
+| `country` | Country that issued the identifier (ISO 3166-1 alpha-2). |
+| `value` | Value as read, without superfluous spaces. |
+| `local_name` | Local name, as written in the document: "Codice fiscale", "REA", "SIREN", "HRB", "Steuer-ID", "NIF", "Company number"… |
+
+**Schemes v0.1:**
+`TIN` (tax identification number, e.g. Italian codice fiscale), `VAT`, `COMPANY_REGISTRY_NUMBER` (REA, HRB, SIREN, Companies House…),
+`EUID` (European Unique Identifier, BRIS system), `LEI`, `NATIONAL_ID` (national personal number), `SOCIAL_SECURITY`, `OTHER`.
+
+### 8.3 Formats
+
+- **Dates**: `YYYY-MM-DD` (ISO 8601). If the document shows only the year or month/year, use `YYYY` or `YYYY-MM`.
+- **Countries**: ISO 3166-1 alpha-2. **Languages**: ISO 639-1. **Currencies**: ISO 4217.
+- **Amounts**: numbers, not strings (`10000.00`, not `"10.000,00 €"`).
+- **Codes and identifying numbers** (document number, tax code, VAT number, REA, postal code, house number…):
+  **always strings**, never numbers, so leading zeros are kept (`"00123456789"`, not `123456789`).
+- **Missing values**: `null`; if the data is illegible or probably illegible, say so in `unreadable_fields` (§9.1). **Empty lists**: `[]`.
+- **Technical values** (field names, enums, codes, warning messages): always English.
+
+### 8.4 `additional_fields`
+
+Each data profile (§6, §7) has an `additional_fields` object holding data that is **readable in the document but not
+covered by the profile**, so nothing is lost while waiting for a later version.
+
+```json
+"additional_fields": {
+  "organ_donor": "yes",
+  "restrictions": "01 - lenti correttive"
+}
+```
+
+- Keys in English, `snake_case`; values as read.
+- When a key becomes frequent, the next version promotes it to an official profile field.
+- `{}` if there is nothing to add.
+
+---
+
+## 9. Data reliability
+
+### 9.1 Absent, illegible, probably illegible
+
+A field without a value is always `null`, but the reason can differ. There are **three states**:
+
+| State | Meaning | How it is written |
+|---|---|---|
+| **Absent** | The document does not contain the data (e.g. the identity card does not show eye colour). | `null`, no entry in `unreadable_fields` |
+| **Illegible** (`illegible`) | The data is there — the label or the written area is visible — but cannot be read (stain, blur, fold, stamp on top). | `null` + `"illegible"` entry |
+| **Probably illegible** (`probably_illegible`) | The data cannot be found, but for that document type it should be there (e.g. a passport's expiry date): it is probably illegible, cropped out of the scan or on a missing page. | `null` + `"probably_illegible"` entry |
+
+```json
+"unreadable_fields": {
+  "data.holder.birth_place": "illegible",
+  "data.document.expiry_date": "probably_illegible"
+}
+```
+
+- `unreadable_fields` is a top-level block, always present; `{}` if everything missing is simply absent.
+- The key is the field path (same notation as `warnings[].field`).
+- The field value stays `null` rather than a word such as "illegible", so date fields stay dates and numbers stay numbers,
+  and readers do not have to handle exceptions.
+- An explanatory `warning` may be added (e.g. "stamp covering the birth date").
+
+### 9.2 Confidence
+
+In v0.1 confidence is given at classification level (`document_type.confidence`) and at page level (`pages[].confidence`).
+Doubts about single fields go into `warnings` with the field path, e.g.:
+
+```json
+{ "code": "LOW_CONFIDENCE", "field": "data.holder.birth_place", "message": "Text partially illegible" }
+```
+
+Per-field confidence is **not** part of v0.1; it is planned for a later version (see §11, §12).
+
+---
+
+## 10. Privacy and security
+
+A `.daiocr` for an identity document contains **personal data** (GDPR) exactly like the original, but already
+structured and therefore easier to copy and index. Consequently:
+- the `.daiocr` must have **the same permissions** as the original file;
+- if the original is deleted, the `.daiocr` must be deleted too;
+- public examples in the repository must use **fictitious data only**.
+
+---
+
+## 11. Open questions
+
+1. ~~**Length of `activity_description`**~~ — **Decided (2026-12-08):** at most 300 words (see §7).
+2. ~~**File name**~~ — **Decided (2026-12-08):** `document.pdf.daiocr`, i.e. full original name + `.daiocr` (see §3).
+3. ~~**Language of `summary`**~~ — **Decided (2026-12-08):** chosen by whoever runs the engine; the file declares it in `generated_language` (ISO 639-1) (see P5, §5.3).
+4. ~~**Reprocessing**~~ — **Decided (2026-12-08):** history is kept as `<original>.daiocr.old1`, `.old2`… (higher = more recent); only `<original>.daiocr` is valid (see §3.1).
+5. ~~**Notaries, issuing authorities, chambers of commerce as key entities**~~ — **Decided (2026-12-08):** excluded, unless they are a subject of the content; role `notary` removed (see §5.5).
+6. ~~**Multiple documents in one PDF**~~ — **Decided (2026-12-08):** category `multiple_documents`, with one record per document (pages, description, classification) in `documents`; `data` = `null`; all names collected in `key_entities` (see §5.4.1).
+7. ~~**Per-field confidence**~~ — **Decided (2026-12-08):** postponed. v0.1 keeps confidence on classification and pages, plus `LOW_CONFIDENCE` warnings for doubtful fields (see §9.2).
+8. ~~**Absent vs illegible**~~ — **Decided (2026-12-08):** three states — absent, illegible, probably illegible — value always `null`, state in `unreadable_fields` (see §9.1).
+9. ~~**Ideas from another draft**~~ — **Decided (2026-12-08):** adopted empty pages with `text: ""`, codes always strings, `nationalities` as a list, `additional_fields`, separate registered office / headquarters, `other` / `unknown` categories, homonym rule; key entities with minimal data (only the name required).
+10. ~~**Protocol language**~~ — **Decided (2026-12-08):** the whole protocol and all technical data are in English (see P5).
+11. ~~**Document type registry**~~ — **Decided (2026-12-08):** public registry of document types with permanent numeric IDs, written in the file as `type_id`; it only grows, for backward compatibility (see §5.4.2).
+
+---
+
+## 12. Indicative roadmap
+
+| Version | Content |
+|---|---|
+| 0.1 | Common structure, `identity_document`, `company_registry_extract` |
+| 0.2 | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
+| 0.3 | Contracts, notarial deeds, powers of attorney |
+| 1.0 | Stable specification and final JSON Schema |

@@ -1,0 +1,63 @@
+# Document type registry
+
+The universal, public list of document types a `.daiocr` file can declare.
+Every type has a **stable numeric ID** (`type_id`) that is written in the file
+(`document_type.type_id`), so a reader can recognize the document with a single number.
+
+- Source of truth: [document-types.json](document-types.json) (machine-readable).
+- Its schema: [../schema/document-types.schema.json](../schema/document-types.schema.json).
+- The tables below are a readable copy of that file.
+
+## Backward compatibility rules
+
+The registry only **grows**: a file written today must stay readable with every future registry.
+
+1. **IDs are permanent.** A `type_id` is never deleted, never reused and never changes meaning.
+   The same holds for `category` and `subtype` codes.
+2. **New versions only add** types and categories.
+3. **Retiring a type:** it stays in the registry with `status: "deprecated"` and `replaced_by` = the new ID.
+   Old files keep the old ID and stay valid; new files use the new one.
+   Example: if invoices get their own category and data profile in v0.2, `9003` becomes deprecated with
+   `replaced_by` pointing to the new invoice ID.
+4. **Unknown ID:** a reader that finds a `type_id` it does not know (file written with a newer registry)
+   must not fail; it falls back on `category` and `subtype`, which are always written in the file too.
+5. Every change increases `registry_version` by 1. `since` says in which spec version a type was added.
+6. Names and descriptions are in English. `local_names` gives the usual name of the document in some
+   countries (ISO 3166-1 alpha-2), as a help for recognition and training; it is not exhaustive.
+
+## ID ranges
+
+Each category has its own range of 1000 IDs. Ranges 3000–7999 are reserved for future categories.
+
+| `category` | ID range | Data profile | Since |
+|---|---|---|---|
+| `unknown` | 0 | — (`data` = `null`) | 0.1 |
+| `identity_document` | 1000–1999 | SPEC §6 | 0.1 |
+| `company_registry_extract` | 2000–2999 | SPEC §7 | 0.1 |
+| *(reserved)* | 3000–7999 | future categories | — |
+| `multiple_documents` | 8000 | — (`data` = `null`) | 0.1 |
+| `other` | 9000–9999 | — (`data` = `null`) | 0.1 |
+
+Within a category, `x999` is the "other … document" of that category; `9000` means "other, not in the registry":
+the file then keeps the free `snake_case` name in `subtype`.
+
+## Types (registry_version 1, spec 0.1)
+
+| `type_id` | `category` | `subtype` | Name | Local names | Since | Status |
+|---|---|---|---|---|---|---|
+| 0 | `unknown` | `null` | Unknown document | — | 0.1 | active |
+| 1001 | `identity_document` | `passport` | Passport | IT: Passaporto, DE: Reisepass, FR: Passeport, ES: Pasaporte | 0.1 | active |
+| 1002 | `identity_document` | `identity_card` | Identity card | IT: Carta d'identità, DE: Personalausweis, FR: Carte nationale d'identité, ES: Documento nacional de identidad | 0.1 | active |
+| 1003 | `identity_document` | `driving_licence` | Driving licence | IT: Patente di guida, DE: Führerschein, FR: Permis de conduire, ES: Permiso de conducción | 0.1 | active |
+| 1004 | `identity_document` | `residence_permit` | Residence permit | IT: Permesso di soggiorno, DE: Aufenthaltstitel, FR: Titre de séjour, ES: Tarjeta de residencia | 0.1 | active |
+| 1999 | `identity_document` | `other_identity` | Other identity document | — | 0.1 | active |
+| 2001 | `company_registry_extract` | `registry_extract` | Company registry extract | IT: Visura camerale, DE: Handelsregisterauszug, FR: Extrait Kbis, ES: Nota simple mercantil | 0.1 | active |
+| 2002 | `company_registry_extract` | `beneficial_ownership_extract` | Beneficial ownership extract | IT: Visura titolare effettivo, DE: Transparenzregisterauszug | 0.1 | active |
+| 2999 | `company_registry_extract` | `other_company_document` | Other company registry document | — | 0.1 | active |
+| 8000 | `multiple_documents` | `null` | Multiple documents | — | 0.1 | active |
+| 9000 | `other` | *(free name)* | Other (not in registry) | — | 0.1 | active |
+| 9001 | `other` | `contract` | Contract | IT: Contratto, DE: Vertrag, FR: Contrat, ES: Contrato | 0.1 | active |
+| 9002 | `other` | `newspaper_article` | Newspaper article | IT: Articolo di giornale, DE: Zeitungsartikel, FR: Article de presse, ES: Artículo de prensa | 0.1 | active |
+| 9003 | `other` | `invoice` | Invoice | IT: Fattura, DE: Rechnung, FR: Facture, ES: Factura | 0.1 | active |
+| 9004 | `other` | `cover_letter` | Cover letter | IT: Lettera di accompagnamento, DE: Anschreiben, FR: Lettre d'accompagnement | 0.1 | active |
+| 9005 | `other` | `letter` | Letter | IT: Lettera, DE: Brief, FR: Lettre, ES: Carta | 0.1 | active |

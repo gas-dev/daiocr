@@ -1,0 +1,37 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "daiocr"
+version = "0.1.0"
+description = "Read, validate and write .daiocr files (Duevio AI OCR sidecar format)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Duevio AI Department" }]
+keywords = ["ocr", "document-ai", "sidecar", "json", "kyc", "identity-document", "company-registry"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: Apache Software License",
+  "Operating System :: OS Independent",
+  "Topic :: Text Processing",
+]
+dependencies = []
+
+[project.optional-dependencies]
+validate = ["jsonschema>=4.18"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+daiocr = "daiocr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gas-dev/daiocr"
+Specification = "https://github.com/gas-dev/daiocr/blob/main/SPEC.md"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+daiocr = ["_resources/*"]

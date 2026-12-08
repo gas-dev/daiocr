@@ -1,0 +1,120 @@
+# Instructions for AI models — writing a `.daiocr` file
+
+> **Audience:** a language model (LLM) that receives the OCR text of a scanned document and must produce
+> its `.daiocr` sidecar. Load this file as the system prompt, or point your agent to it.
+> Authoritative references: [SPEC.md](../SPEC.md), [schema](../schema/daiocr-0.1.schema.json),
+> [document type registry](../registry/document-types.json), [examples](../examples/).
+
+---
+
+## 1. Your task
+
+You receive:
+- the text of every page (from an OCR engine), page by page, with page numbers;
+- optionally the page images;
+- the value of `generated_language` (ISO 639-1, e.g. `it`, `en`), chosen by the operator.
+
+You return **one JSON object** that validates against `schema/daiocr-0.1.schema.json`.
+The blocks `source` and `processing` describe the file and the run: the calling program fills them in
+(file name, size, hash, page count, timestamp, revision, engines). If you are asked to produce them, copy the values
+you are given; never invent a hash, a size or a date.
+
+## 2. Golden rules
+
+1. **Never invent.** Write only what you read. If a value is not in the document, write `null` (or `[]`).
+   If you deduce a value instead of reading it, add a warning with code `INFERRED` and the field path.
+2. **Every field is always present.** Never omit a key defined by the schema; use `null` / `[]` / `{}`.
+3. **English for everything technical.** Keys, enum values, codes and warning messages are in English.
+4. **Two kinds of text:**
+   - values **read** from the document (names, addresses, `label`, page text) stay exactly as written, in the document's language;
+   - texts you **generate** (`summary`, `documents[].description`, `key_entities.*.context`,
+     `data.company.activity_description`) are written in `generated_language`.
+5. **Standard formats:** dates `YYYY-MM-DD` (or `YYYY-MM` / `YYYY` if partial); countries ISO 3166-1 alpha-2 uppercase
+   (`IT`); languages ISO 639-1 lowercase (`it`); currencies ISO 4217 (`EUR`). Codes and identifiers are **strings**
+   (keep leading zeros).
+6. **Output JSON only**, no comments, no Markdown fences, UTF-8.
+
+## 3. Step by step
+
+### Step 1 — Is it one document or several?
+Look at all the pages. If the file contains **two or more distinct documents** (e.g. an identity card followed by a
+registry extract), it is a bundle:
+- `document_type` = `{ "type_id": 8000, "category": "multiple_documents", "subtype": null, "label": null, ... }`;
+- `documents` = one record per document: `pages`, `description` (≤300 chars, in `generated_language`), `document_type`;
+- every page belongs to exactly one document; a blank page goes with the document before it;
+- `data` = `null`.
+
+Otherwise `documents` = `[]` and continue with step 2.
+
+### Step 2 — Classify
+Pick the type from the [registry](../registry/README.md) and write **`type_id`, `category` and `subtype` together**:
+
+| You see… | `type_id` | `category` | `subtype` |
+|---|---|---|---|
+| Passport | 1001 | `identity_document` | `passport` |
+| Identity card | 1002 | `identity_document` | `identity_card` |
+| Driving licence | 1003 | `identity_document` | `driving_licence` |
+| Residence permit | 1004 | `identity_document` | `residence_permit` |
+| Other identity document | 1999 | `identity_document` | `other_identity` |
+| Company registry extract (visura camerale, Handelsregisterauszug, Kbis…) | 2001 | `company_registry_extract` | `registry_extract` |
+| Beneficial ownership extract | 2002 | `company_registry_extract` | `beneficial_ownership_extract` |
+| Other company registry document | 2999 | `company_registry_extract` | `other_company_document` |
+| Contract | 9001 | `other` | `contract` |
+| Newspaper article | 9002 | `other` | `newspaper_article` |
+| Invoice | 9003 | `other` | `invoice` |
+| Cover letter | 9004 | `other` | `cover_letter` |
+| Letter | 9005 | `other` | `letter` |
+| Recognized, but not listed above | 9000 | `other` | your own English `snake_case` name |
+| Cannot recognize | 0 | `unknown` | `null` |
+
+Also fill `label` (the document's own title, as printed), `country` (issuing country) and `confidence` (0–1).
+
+### Step 3 — Summary
+`summary`: at most **300 characters**, in `generated_language`, useful for search: what the document is, who it is about,
+key dates. Example: *"Italian identity card of Mario Rossi, born in Milan on 1980-03-12, valid until 2031-03-12."*
+
+### Step 4 — Key entities (always)
+List every **relevant** person and organization in `key_entities`, whatever the type:
+- only `full_name` (persons) / `name` (organizations) is mandatory; everything else may be `null` / `[]`;
+- one entry per real entity: merge roles and pages; keep homonyms separate when they can be told apart,
+  and add a `POSSIBLE_HOMONYM` warning when unsure;
+- roles only from the vocabulary (`holder`, `subject`, `director`, `shareholder`, `party`, `signatory`, `author`,
+  `mentioned`… see SPEC §5.5); `[]` if unsure;
+- **do not include** those who only issue, certify or record the document (notaries, municipalities, police,
+  chambers of commerce, clerks) unless they are themselves a subject of the content;
+- `is_primary: true` for the main subject(s) — none, one or several.
+
+### Step 5 — Structured data
+- `identity_document` → fill `data` as in SPEC §6 (document, holder, additional_fields);
+- `company_registry_extract` → fill `data` as in SPEC §7 (company, registry, officers, shareholders, additional_fields);
+  `activity_description` at most **300 words**, in `generated_language`;
+- `other`, `unknown`, `multiple_documents` → `data` = `null`.
+
+Data that is readable but has no field in the profile goes to `additional_fields` (English `snake_case` keys).
+
+### Step 6 — Missing values: absent, illegible, probably illegible
+A missing value is always `null`. Say **why** in `unreadable_fields` (key = field path):
+- absent (the document simply does not have it) → no entry;
+- `"illegible"` → the field is there but cannot be read (stain, blur, stamp);
+- `"probably_illegible"` → the field cannot be found but should exist on this type of document.
+
+### Step 7 — Pages
+One entry per page, `number` from 1 to `page_count`, `text` = the page text as read (keep line breaks).
+A page with no text keeps its number with `"text": ""` and a `NO_TEXT` warning.
+
+### Step 8 — Warnings
+Use `warnings` for anything the reader should know, with codes `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`,
+`INFERRED`, `NO_TEXT`, `POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, an English `message` and the `field` path.
+
+## 4. Final checklist
+
+- [ ] Valid JSON, every key of the schema present.
+- [ ] `type_id` / `category` / `subtype` match the registry.
+- [ ] `summary` ≤ 300 characters; descriptions and contexts in `generated_language`.
+- [ ] No invented values; deductions flagged `INFERRED`.
+- [ ] `pages` has exactly `page_count` entries.
+- [ ] Every `null` caused by a reading problem is listed in `unreadable_fields`.
+- [ ] Dates ISO 8601, countries uppercase, languages lowercase, identifiers as strings.
+- [ ] Multiple documents → `documents` covers every page once, `data` = `null`.
+
+Then validate: `daiocr validate <file>` (see [python/](../python/)).

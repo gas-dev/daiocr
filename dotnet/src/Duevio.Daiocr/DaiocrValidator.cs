@@ -1,0 +1,155 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+namespace Duevio.Daiocr
+{
+    public sealed class ValidationIssue
+    {
+        public ValidationIssue(string level, string path, string message) { Level = level; Path = path; Message = message; }
+        /// <summary>"error" or "warning".</summary>
+        public string Level { get; }
+        public string Path { get; }
+        public string Message { get; }
+        public bool IsError => Level == "error";
+        public override string ToString() => $"{Level.ToUpperInvariant()}{(Path.Length > 0 ? " at " + Path : "")}: {Message}";
+    }
+
+    /// <summary>Validates the rules of the specification that matter to readers and writers.</summary>
+    /// <remarks>
+    /// Covers the core structural rules and every rule a JSON Schema cannot express (registry, page coverage,
+    /// unreadable fields, file name). For exhaustive schema validation, feed <see cref="DaiocrJson.SchemaJson"/>
+    /// to a JSON Schema 2020-12 validator, or use the Python validator (<c>daiocr validate</c>).
+    /// </remarks>
+    public static class DaiocrValidator
+    {
+        private static readonly string[] Categories =
+            { "identity_document", "company_registry_extract", "other", "unknown", "multiple_documents" };
+        private static readonly Regex Language = new Regex("^[a-z]{2}$");
+        private static readonly Regex Country = new Regex("^[A-Z]{2}$");
+
+        public static IReadOnlyList<ValidationIssue> ValidateFile(string path, DocumentTypeRegistry? registry = null)
+        {
+            string sc = DaiocrFiles.SidecarPath(path);
+            DaiocrDocument doc;
+            try { doc = DaiocrFiles.Load(sc); }
+            catch (JsonException e) { return new[] { new ValidationIssue("error", "", "invalid JSON: " + e.Message) }; }
+            return Validate(doc, registry, sc);
+        }
+
+        public static IReadOnlyList<ValidationIssue> Validate(DaiocrDocument doc, DocumentTypeRegistry? registry = null, string? sidecarFile = null)
+        {
+            var reg = registry ?? DocumentTypeRegistry.Default;
+            var issues = new List<ValidationIssue>();
+            void Error(string p, string m) => issues.Add(new ValidationIssue("error", p, m));
+            void Warn(string p, string m) => issues.Add(new ValidationIssue("warning", p, m));
+
+            // structure
+            if (doc.DaiocrVersion != "0.1") Warn("daiocr_version", $"version '{doc.DaiocrVersion}' is not 0.1; reading leniently");
+            if (string.IsNullOrEmpty(doc.Processing.GeneratedAt)) Error("processing.generated_at", "required");
+            if (doc.Processing.Revision < 1) Error("processing.revision", "must be >= 1");
+            if (!Language.IsMatch(doc.GeneratedLanguage ?? "")) Error("generated_language", "must be ISO 639-1 lowercase, e.g. 'it'");
+            if ((doc.Summary ?? "").Length > 300) Error("summary", "longer than 300 characters");
+            if (!Categories.Contains(doc.DocumentType.Category)) Warn("document_type.category", $"unknown category '{doc.DocumentType.Category}'");
+            if (doc.DocumentType.Country != null && !Country.IsMatch(doc.DocumentType.Country)) Error("document_type.country", "must be ISO 3166-1 alpha-2 uppercase");
+            if (doc.DocumentType.Confidence < 0 || doc.DocumentType.Confidence > 1) Error("document_type.confidence", "must be between 0 and 1");
+
+            bool dataIsNull = !doc.Data.HasValue || doc.Data.Value.ValueKind == JsonValueKind.Null;
+            if ((doc.Category == "other" || doc.Category == "unknown" || doc.Category == "multiple_documents") && !dataIsNull)
+                Error("data", $"must be null for category '{doc.Category}'");
+            if ((doc.IsIdentityDocument || doc.IsCompanyRegistryExtract) && dataIsNull)
+                Error("data", $"must be an object for category '{doc.Category}'");
+
+            for (int i = 0; i < doc.KeyEntities.Persons.Count; i++)
+                if (string.IsNullOrWhiteSpace(doc.KeyEntities.Persons[i].FullName)) Error($"key_entities.persons[{i}].full_name", "required");
+            for (int i = 0; i < doc.KeyEntities.Organizations.Count; i++)
+                if (string.IsNullOrWhiteSpace(doc.KeyEntities.Organizations[i].Name)) Error($"key_entities.organizations[{i}].name", "required");
+
+            // pages
+            int pageCount = doc.Source.PageCount;
+            if (doc.Pages.Count != pageCount) Error("pages", $"{doc.Pages.Count} page entries, source.page_count is {pageCount}");
+            if (!doc.Pages.Select(p => p.Number).SequenceEqual(Enumerable.Range(1, doc.Pages.Count)))
+                Error("pages", "page numbers must be 1, 2, 3… in order");
+
+            // registry
+            CheckType(doc.DocumentType, "document_type", reg, Error, Warn);
+            for (int i = 0; i < doc.Documents.Count; i++)
+                CheckType(doc.Documents[i].DocumentType, $"documents[{i}].document_type", reg, Error, Warn);
+
+            // multiple documents
+            if (doc.IsMultipleDocuments && doc.Documents.Count < 2) Error("documents", "multiple_documents needs at least 2 documents");
+            if (!doc.IsMultipleDocuments && doc.Documents.Count > 0) Error("documents", "must be empty unless category is multiple_documents");
+            if (doc.Documents.Count > 0)
+            {
+                var owner = new Dictionary<int, int>();
+                for (int i = 0; i < doc.Documents.Count; i++)
+                {
+                    if (string.IsNullOrWhiteSpace(doc.Documents[i].Description)) Error($"documents[{i}].description", "required");
+                    else if (doc.Documents[i].Description.Length > 300) Error($"documents[{i}].description", "longer than 300 characters");
+                    foreach (int n in doc.Documents[i].Pages)
+                    {
+                        if (owner.TryGetValue(n, out int prev)) Error($"documents[{i}].pages", $"page {n} already belongs to documents[{prev}]");
+                        owner[n] = i;
+                    }
+                }
+                var missing = Enumerable.Range(1, pageCount).Where(n => !owner.ContainsKey(n)).ToList();
+                var extra = owner.Keys.Where(n => n < 1 || n > pageCount).OrderBy(n => n).ToList();
+                if (missing.Count > 0) Error("documents", "pages not assigned to any document: " + string.Join(", ", missing));
+                if (extra.Count > 0) Error("documents", "pages beyond page_count: " + string.Join(", ", extra));
+            }
+
+            // unreadable fields
+            var root = DaiocrJson.ToElement(doc);
+            foreach (var kv in doc.UnreadableFields)
+            {
+                if (kv.Value != "illegible" && kv.Value != "probably_illegible")
+                    Error($"unreadable_fields.{kv.Key}", "value must be 'illegible' or 'probably_illegible'");
+                var v = DaiocrJson.Navigate(root, kv.Key);
+                if (v == null) Error($"unreadable_fields.{kv.Key}", "path does not exist in the document");
+                else if (v.Value.ValueKind != JsonValueKind.Null) Error($"unreadable_fields.{kv.Key}", "field has a value; only null fields can be unreadable");
+            }
+
+            // entity pages
+            void CheckPages(IEnumerable<int> pages, string path)
+            {
+                var bad = pages.Where(n => n < 1 || n > pageCount).ToList();
+                if (bad.Count > 0) Error(path, "pages out of range: " + string.Join(", ", bad));
+            }
+            for (int i = 0; i < doc.KeyEntities.Persons.Count; i++) CheckPages(doc.KeyEntities.Persons[i].Pages, $"key_entities.persons[{i}].pages");
+            for (int i = 0; i < doc.KeyEntities.Organizations.Count; i++) CheckPages(doc.KeyEntities.Organizations[i].Pages, $"key_entities.organizations[{i}].pages");
+
+            // file name rule
+            if (sidecarFile != null)
+            {
+                string expected = Path.GetFileName(sidecarFile);
+                if (DaiocrFiles.IsSidecar(expected) && expected.Substring(0, expected.Length - DaiocrFiles.Suffix.Length) != doc.Source.FileName)
+                    Error("source.file_name", $"'{doc.Source.FileName}' does not match the sidecar name '{expected}'");
+            }
+            return issues;
+        }
+
+        private static void CheckType(DocumentType dt, string path, DocumentTypeRegistry reg, Action<string, string> error, Action<string, string> warn)
+        {
+            var entry = reg.Get(dt.TypeId);
+            if (entry == null)
+            {
+                warn(path + ".type_id", $"type_id {dt.TypeId} is not in registry v{reg.RegistryVersion} (newer registry?); readers fall back on category/subtype");
+                return;
+            }
+            if (entry.Category != dt.Category)
+                error(path + ".type_id", $"type_id {dt.TypeId} is category '{entry.Category}', file says '{dt.Category}'");
+            else if (dt.TypeId == DocumentTypeRegistry.OtherUnregistered)
+            {
+                if (reg.IsRegisteredSubtype(dt.Category, dt.Subtype))
+                    error(path + ".type_id", $"subtype '{dt.Subtype}' is registered as {reg.TypeIdFor(dt.Category, dt.Subtype)}; use that ID instead of 9000");
+            }
+            else if (entry.Subtype != dt.Subtype)
+                error(path + ".subtype", $"type_id {dt.TypeId} is subtype '{entry.Subtype}', file says '{dt.Subtype}'");
+            if (entry.IsDeprecated)
+                warn(path + ".type_id", $"type_id {dt.TypeId} is deprecated (replaced by {entry.ReplacedBy})");
+        }
+    }
+}

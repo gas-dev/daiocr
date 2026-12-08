@@ -1,0 +1,141 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/gas-dev/daiocr/main/schema/document-types.schema.json",
+  "title": "Duevio AI OCR document type registry",
+  "type": "object",
+  "required": [
+    "registry",
+    "registry_version",
+    "spec_version",
+    "categories",
+    "types"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "registry": {
+      "const": "daiocr-document-types"
+    },
+    "registry_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "spec_version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+$"
+    },
+    "categories": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "category",
+          "id_range",
+          "data_profile",
+          "since",
+          "description"
+        ],
+        "properties": {
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "id_range": {
+            "type": "array",
+            "prefixItems": [
+              {
+                "type": "integer",
+                "minimum": 0
+              },
+              {
+                "type": "integer",
+                "minimum": 0
+              }
+            ],
+            "minItems": 2,
+            "maxItems": 2
+          },
+          "data_profile": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+$"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "types": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "type_id",
+          "category",
+          "subtype",
+          "name",
+          "description",
+          "local_names",
+          "since",
+          "status",
+          "replaced_by"
+        ],
+        "properties": {
+          "type_id": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "category": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "subtype": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "local_names": {
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^[A-Z]{2}$"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "since": {
+            "type": "string",
+            "pattern": "^\\d+\\.\\d+$"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "deprecated"
+            ]
+          },
+          "replaced_by": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

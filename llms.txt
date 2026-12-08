@@ -1,0 +1,23 @@
+# daiocr — Duevio AI OCR sidecar format
+
+> `.daiocr` is an open JSON format, by the Duevio AI Department, that lives next to every scanned PDF or image
+> (`scan.pdf` → `scan.pdf.daiocr`) and holds its classification (stable numeric `type_id`), a 300-character summary,
+> key persons and organizations, structured data for identity documents and European company registry extracts,
+> and the text of every page.
+
+## Writing a .daiocr file (for AI models)
+
+- [AI instructions](https://raw.githubusercontent.com/gas-dev/daiocr/main/ai/INSTRUCTIONS.md): step-by-step procedure to produce a valid file
+- [Tool definition](https://raw.githubusercontent.com/gas-dev/daiocr/main/ai/tool-definition.json): function-calling / structured-output definition with the JSON Schema
+- [Document type registry](https://raw.githubusercontent.com/gas-dev/daiocr/main/registry/document-types.json): permanent type IDs
+
+## Specification
+
+- [SPEC.md](https://raw.githubusercontent.com/gas-dev/daiocr/main/SPEC.md): full format specification v0.1
+- [JSON Schema](https://raw.githubusercontent.com/gas-dev/daiocr/main/schema/daiocr-0.1.schema.json)
+- [Examples](https://github.com/gas-dev/daiocr/tree/main/examples): one fictitious file per case
+
+## Connectors
+
+- [Python](https://github.com/gas-dev/daiocr/tree/main/python): read, validate, write with history, export to CSV
+- [.NET (C# / VB.NET)](https://github.com/gas-dev/daiocr/tree/main/dotnet): typed model, reader, writer, validator

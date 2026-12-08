@@ -1,0 +1,148 @@
+{
+  "daiocr_version": "0.1",
+  "source": {
+    "file_name": "contract_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 734502,
+    "sha256": "0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c4b5a69788796a5b4c3d2e1f0",
+    "page_count": 3
+  },
+  "processing": {
+    "generated_at": "2026-12-08T11:05:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "ocr_engine": null,
+    "ai_engine": null,
+    "detected_languages": [
+      "it"
+    ]
+  },
+  "generated_language": "it",
+  "summary": "Contratto di fornitura di servizi software (dati fittizi) tra Esempio Software S.r.l. e Gamma Distribuzione S.p.A., durata 24 mesi. Firmano Mario Rossi per Esempio Software e Laura Bianchi per Gamma.",
+  "document_type": {
+    "type_id": 9001,
+    "category": "other",
+    "subtype": "contract",
+    "label": "Contratto di fornitura di servizi",
+    "country": "IT",
+    "confidence": 0.9
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Mario Rossi",
+        "given_names": "Mario",
+        "surname": "Rossi",
+        "birth_date": null,
+        "roles": [
+          "signatory"
+        ],
+        "affiliations": [
+          {
+            "organization": "Esempio Software S.r.l.",
+            "role": "legal_representative"
+          }
+        ],
+        "identifiers": [],
+        "context": "Firma il contratto come legale rappresentante del fornitore.",
+        "is_primary": false,
+        "pages": [
+          1,
+          3
+        ]
+      },
+      {
+        "full_name": "Laura Bianchi",
+        "given_names": "Laura",
+        "surname": "Bianchi",
+        "birth_date": null,
+        "roles": [
+          "signatory"
+        ],
+        "affiliations": [
+          {
+            "organization": "Gamma Distribuzione S.p.A.",
+            "role": "attorney"
+          }
+        ],
+        "identifiers": [],
+        "context": "Firma il contratto come procuratrice del cliente.",
+        "is_primary": false,
+        "pages": [
+          1,
+          3
+        ]
+      }
+    ],
+    "organizations": [
+      {
+        "name": "Esempio Software S.r.l.",
+        "roles": [
+          "party"
+        ],
+        "identifiers": [
+          {
+            "scheme": "VAT",
+            "country": "IT",
+            "value": "IT00000000000",
+            "local_name": "Partita IVA"
+          }
+        ],
+        "context": "Fornitore dei servizi.",
+        "is_primary": true,
+        "pages": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "name": "Gamma Distribuzione S.p.A.",
+        "roles": [
+          "party"
+        ],
+        "identifiers": [],
+        "context": "Cliente.",
+        "is_primary": true,
+        "pages": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  },
+  "data": null,
+  "pages": [
+    {
+      "number": 1,
+      "text": "CONTRATTO DI FORNITURA DI SERVIZI\ntra\nESEMPIO SOFTWARE S.R.L., P.IVA 00000000000, in persona del legale rappresentante Mario Rossi\ne\nGAMMA DISTRIBUZIONE S.P.A., in persona della procuratrice Laura Bianchi\n...",
+      "confidence": 0.96,
+      "language": "it"
+    },
+    {
+      "number": 2,
+      "text": "Art. 1 - Oggetto\n...\nArt. 5 - Durata: 24 mesi dalla sottoscrizione\n...",
+      "confidence": 0.95,
+      "language": "it"
+    },
+    {
+      "number": 3,
+      "text": "",
+      "confidence": null,
+      "language": null
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": [
+    {
+      "code": "NO_TEXT",
+      "field": "pages[2]",
+      "message": "Page 3 contains only signatures, no text recognized."
+    }
+  ]
+}

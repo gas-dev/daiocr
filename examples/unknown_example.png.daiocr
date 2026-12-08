@@ -1,0 +1,64 @@
+{
+  "daiocr_version": "0.1",
+  "source": {
+    "file_name": "unknown_example.png",
+    "mime_type": "image/png",
+    "size_bytes": 88213,
+    "sha256": "e4e1dbf90f2c4b44237c762a971b413619449b106d18c4ada2222f317fb1bafa",
+    "page_count": 1
+  },
+  "processing": {
+    "generated_at": "2026-12-08T10:20:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "ocr_engine": {
+      "name": "example-ocr",
+      "version": "1.0"
+    },
+    "ai_engine": {
+      "name": "example-llm",
+      "version": "2026-11"
+    },
+    "detected_languages": []
+  },
+  "generated_language": "en",
+  "summary": "Blurred photo of a printed page; the document type cannot be recognized and almost no text is readable.",
+  "document_type": {
+    "type_id": 0,
+    "category": "unknown",
+    "subtype": null,
+    "label": null,
+    "country": null,
+    "confidence": 0.31
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [],
+    "organizations": []
+  },
+  "data": null,
+  "pages": [
+    {
+      "number": 1,
+      "text": "",
+      "confidence": 0.12,
+      "language": null
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": [
+    {
+      "code": "NO_TEXT",
+      "field": "pages[0].text",
+      "message": "No readable text on page 1."
+    },
+    {
+      "code": "LOW_CONFIDENCE",
+      "field": "document_type",
+      "message": "Image too blurred to classify the document."
+    }
+  ]
+}

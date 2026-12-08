@@ -1,0 +1,288 @@
+{
+  "$schema": "../schema/document-types.schema.json",
+  "registry": "daiocr-document-types",
+  "registry_version": 1,
+  "spec_version": "0.1",
+  "categories": [
+    {
+      "category": "unknown",
+      "id_range": [
+        0,
+        0
+      ],
+      "data_profile": null,
+      "since": "0.1",
+      "description": "The document type cannot be recognized."
+    },
+    {
+      "category": "identity_document",
+      "id_range": [
+        1000,
+        1999
+      ],
+      "data_profile": "identity_document",
+      "since": "0.1",
+      "description": "A person's identity document."
+    },
+    {
+      "category": "company_registry_extract",
+      "id_range": [
+        2000,
+        2999
+      ],
+      "data_profile": "company_registry_extract",
+      "since": "0.1",
+      "description": "Extract from a company / business register."
+    },
+    {
+      "category": "multiple_documents",
+      "id_range": [
+        8000,
+        8000
+      ],
+      "data_profile": null,
+      "since": "0.1",
+      "description": "The file contains two or more documents, listed in `documents`."
+    },
+    {
+      "category": "other",
+      "id_range": [
+        9000,
+        9999
+      ],
+      "data_profile": null,
+      "since": "0.1",
+      "description": "Recognized type without a data profile yet."
+    }
+  ],
+  "types": [
+    {
+      "type_id": 0,
+      "category": "unknown",
+      "subtype": null,
+      "name": "Unknown document",
+      "description": "The document type cannot be recognized.",
+      "local_names": {},
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 1001,
+      "category": "identity_document",
+      "subtype": "passport",
+      "name": "Passport",
+      "description": "Passport issued by a state.",
+      "local_names": {
+        "IT": "Passaporto",
+        "DE": "Reisepass",
+        "FR": "Passeport",
+        "ES": "Pasaporte"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 1002,
+      "category": "identity_document",
+      "subtype": "identity_card",
+      "name": "Identity card",
+      "description": "National identity card, paper or electronic.",
+      "local_names": {
+        "IT": "Carta d'identità",
+        "DE": "Personalausweis",
+        "FR": "Carte nationale d'identité",
+        "ES": "Documento nacional de identidad"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 1003,
+      "category": "identity_document",
+      "subtype": "driving_licence",
+      "name": "Driving licence",
+      "description": "Driving licence (EU model or national).",
+      "local_names": {
+        "IT": "Patente di guida",
+        "DE": "Führerschein",
+        "FR": "Permis de conduire",
+        "ES": "Permiso de conducción"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 1004,
+      "category": "identity_document",
+      "subtype": "residence_permit",
+      "name": "Residence permit",
+      "description": "Residence permit for non-nationals.",
+      "local_names": {
+        "IT": "Permesso di soggiorno",
+        "DE": "Aufenthaltstitel",
+        "FR": "Titre de séjour",
+        "ES": "Tarjeta de residencia"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 1999,
+      "category": "identity_document",
+      "subtype": "other_identity",
+      "name": "Other identity document",
+      "description": "Identity document not listed above.",
+      "local_names": {},
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 2001,
+      "category": "company_registry_extract",
+      "subtype": "registry_extract",
+      "name": "Company registry extract",
+      "description": "Extract from the company / business register.",
+      "local_names": {
+        "IT": "Visura camerale",
+        "DE": "Handelsregisterauszug",
+        "FR": "Extrait Kbis",
+        "ES": "Nota simple mercantil"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 2002,
+      "category": "company_registry_extract",
+      "subtype": "beneficial_ownership_extract",
+      "name": "Beneficial ownership extract",
+      "description": "Extract from the beneficial ownership register.",
+      "local_names": {
+        "IT": "Visura titolare effettivo",
+        "DE": "Transparenzregisterauszug"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 2999,
+      "category": "company_registry_extract",
+      "subtype": "other_company_document",
+      "name": "Other company registry document",
+      "description": "Company registry document not listed above.",
+      "local_names": {},
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 8000,
+      "category": "multiple_documents",
+      "subtype": null,
+      "name": "Multiple documents",
+      "description": "File containing two or more documents.",
+      "local_names": {},
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 9000,
+      "category": "other",
+      "subtype": null,
+      "name": "Other (not in registry)",
+      "description": "Recognized type whose subtype is not in this registry; the free `subtype` name is kept in the file.",
+      "local_names": {},
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 9001,
+      "category": "other",
+      "subtype": "contract",
+      "name": "Contract",
+      "description": "Contract or agreement between parties.",
+      "local_names": {
+        "IT": "Contratto",
+        "DE": "Vertrag",
+        "FR": "Contrat",
+        "ES": "Contrato"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 9002,
+      "category": "other",
+      "subtype": "newspaper_article",
+      "name": "Newspaper article",
+      "description": "Article from a newspaper or magazine.",
+      "local_names": {
+        "IT": "Articolo di giornale",
+        "DE": "Zeitungsartikel",
+        "FR": "Article de presse",
+        "ES": "Artículo de prensa"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 9003,
+      "category": "other",
+      "subtype": "invoice",
+      "name": "Invoice",
+      "description": "Invoice or bill.",
+      "local_names": {
+        "IT": "Fattura",
+        "DE": "Rechnung",
+        "FR": "Facture",
+        "ES": "Factura"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 9004,
+      "category": "other",
+      "subtype": "cover_letter",
+      "name": "Cover letter",
+      "description": "Letter accompanying other documents.",
+      "local_names": {
+        "IT": "Lettera di accompagnamento",
+        "DE": "Anschreiben",
+        "FR": "Lettre d'accompagnement"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 9005,
+      "category": "other",
+      "subtype": "letter",
+      "name": "Letter",
+      "description": "Generic letter or correspondence.",
+      "local_names": {
+        "IT": "Lettera",
+        "DE": "Brief",
+        "FR": "Lettre",
+        "ES": "Carta"
+      },
+      "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    }
+  ]
+}

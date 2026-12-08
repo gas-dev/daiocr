@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.daiocr text eol=lf linguist-language=JSON
+*.json text eol=lf
+*.sln text eol=crlf
+*.vb text eol=crlf
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.vbproj text eol=crlf

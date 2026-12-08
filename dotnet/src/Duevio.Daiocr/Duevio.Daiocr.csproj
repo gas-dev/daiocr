@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- netstandard2.0: usable from .NET Framework 4.6.1+ and every modern .NET, in C# and VB.NET -->
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Duevio.Daiocr</RootNamespace>
+    <AssemblyName>Duevio.Daiocr</AssemblyName>
+    <Version>0.1.0</Version>
+    <PackageId>Duevio.Daiocr</PackageId>
+    <Authors>Duevio AI Department</Authors>
+    <Description>Read, validate and write .daiocr files (Duevio AI OCR sidecar format).</Description>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/gas-dev/daiocr</PackageProjectUrl>
+    <PackageTags>ocr;document-ai;sidecar;json;kyc;identity-document</PackageTags>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.Text.Json" Version="9.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- copies of schema/ and registry/, kept in sync by tools/check_repo.py -->
+    <EmbeddedResource Include="Resources\*.json" LogicalName="Duevio.Daiocr.Resources.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>
