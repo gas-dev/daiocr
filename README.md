@@ -17,6 +17,33 @@
 
 </div>
 
+## Why DAIOCR exists
+
+Every bank, payment institution, e-money issuer and financial company subject to anti-money-laundering (AML) rules
+holds the same treasure, locked away: thousands — often millions — of scanned documents. Identity cards, passports,
+company registry extracts, beneficial-ownership records, contracts. They must be kept, yet today they are almost
+useless: pixels that every system, every analyst and every AI model has to read again, from scratch, every time.
+
+DAIOCR was born from years of hands-on AML work, around one simple idea: **read every document once — use it forever.**
+
+- **Originals become the audit trail.** Scans stay where the law wants them, untouched, for inspections and disputes.
+  Everyday work moves to the `.daiocr` file.
+- **About 100× lighter.** 5,000 documents (≈75,000 pages) shrink from ~16 GB of scans to ~180 MB of `.daiocr` files,
+  ~36 MB compressed (estimate). A whole archive fits in memory, on a laptop, in a single backup.
+- **OCR and AI paid once, not forever.** Dozens of hours of OCR and tens of millions of tokens are spent a single
+  time; every later search, check or AI question reads text and structured data, not images.
+- **Made for document RAG.** Clean text, document type, summary, key persons and companies, identifiers:
+  exactly what retrieval-augmented AI needs, ready to index.
+- **Real risk analysis, at full depth.** With every customer document in the same shape, people, companies,
+  officers and owners can be cross-referenced across the entire archive — the wide, deep analysis AML has always
+  needed and rarely had.
+- **Small systems, big results.** The heavy lifting is already done, so modest servers and small models can run
+  millions of checks and automations that used to require expensive infrastructure.
+
+There was no open standard for this. **Now there is.**
+
+*Conceived by Germano Arnò · designed and built with the Duevio AI Department.*
+
 > **Status: beta (format 0.2).** The format is usable and every change comes with an automatic migration, but it may
 > still evolve; the first stable version will be explicitly marked *stable*.
 > **New implementations should always write the latest version** — see [VERSIONING.md](VERSIONING.md).
@@ -194,7 +221,8 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) — and remember: **never real personal 
 
 ## About
 
-DAIOCR is designed and maintained by the **Duevio AI Department**, where it is the backbone of our document
+DAIOCR was conceived by **Germano Arnò** and is designed and maintained by the **Duevio AI Department**
+(see [AUTHORS.md](AUTHORS.md)), where it is the backbone of our document
 analysis: every scan we process gets its `.daiocr`. We believe documents deserve an open, honest, AI-ready description,
 and we invite everyone — software vendors, public administrations, banks, archives, AI developers — to use it.
 
