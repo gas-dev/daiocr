@@ -1,0 +1,176 @@
+{
+  "daiocr_version": "0.2",
+  "source": {
+    "file_name": "driving_licence_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 356210,
+    "sha256": "20039a7eac40a71ca73b679ee86ccdfdc29b0a513fbec5c78223393f9120d242",
+    "page_count": 2
+  },
+  "processing": {
+    "generated_at": "2026-12-08T09:45:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "steps": {
+      "ocr": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-ocr",
+          "version": "1.0"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "classification": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "summary": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "key_entities": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "data": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      }
+    },
+    "detected_languages": [
+      "fr"
+    ]
+  },
+  "generated_language": "fr",
+  "summary": "Permis de conduire français de Jean Dupont (données fictives), né le 1975-05-20 à Lyon, catégories AM, B ; expiré le 2025-06-30.",
+  "document_type": {
+    "type_id": 1003,
+    "category": "identity_document",
+    "subtype": "driving_licence",
+    "label": "Permis de conduire",
+    "country": "FR",
+    "confidence": 0.96
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Jean Dupont",
+        "given_names": "Jean",
+        "surname": "Dupont",
+        "birth_date": "1975-05-20",
+        "roles": [
+          "holder"
+        ],
+        "affiliations": [],
+        "identifiers": [],
+        "context": null,
+        "is_primary": true,
+        "pages": [
+          1,
+          2
+        ]
+      }
+    ],
+    "organizations": []
+  },
+  "data": {
+    "document": {
+      "type": "driving_licence",
+      "number": "000000000000",
+      "issuing_country": "FR",
+      "issuing_authority": "Préfecture du Rhône",
+      "place_of_issue": null,
+      "issue_date": "2010-07-01",
+      "expiry_date": "2025-06-30",
+      "is_expired": true,
+      "mrz": null,
+      "driving_categories": [
+        {
+          "category": "AM",
+          "issue_date": "1991-06-01",
+          "expiry_date": null
+        },
+        {
+          "category": "B",
+          "issue_date": "1994-09-15",
+          "expiry_date": null
+        }
+      ]
+    },
+    "holder": {
+      "surname": "Dupont",
+      "given_names": "Jean",
+      "full_name": "Jean Dupont",
+      "sex": null,
+      "birth_date": "1975-05-20",
+      "birth_place": "Lyon",
+      "birth_country": null,
+      "nationalities": [],
+      "address": null,
+      "identifiers": [],
+      "height_cm": null,
+      "eye_color": null,
+      "marital_status": null
+    },
+    "additional_fields": {}
+  },
+  "pages": [
+    {
+      "number": 1,
+      "text": "RÉPUBLIQUE FRANÇAISE\nPERMIS DE CONDUIRE\n1. DUPONT\n2. JEAN\n3. 20.05.1975 LYON\n4a. 01.07.2010  4b. 30.06.2025\n4c. PRÉFECTURE DU RHÔNE\n5. 000000000000\n9. AM/B",
+      "confidence": 0.95,
+      "language": "fr"
+    },
+    {
+      "number": 2,
+      "text": "9. AM 01.06.1991\n9. B 15.09.1994",
+      "confidence": 0.9,
+      "language": "fr"
+    }
+  ],
+  "unreadable_fields": {
+    "data.holder.sex": "probably_illegible"
+  },
+  "warnings": [
+    {
+      "code": "DOCUMENT_EXPIRED",
+      "message": "The document expired on 2025-06-30.",
+      "field": "data.document.expiry_date"
+    },
+    {
+      "code": "PROBABLY_ILLEGIBLE",
+      "message": "Field expected on this model but not found on the scan.",
+      "field": "data.holder.sex"
+    }
+  ]
+}

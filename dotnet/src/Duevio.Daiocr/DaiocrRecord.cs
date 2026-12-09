@@ -24,6 +24,7 @@ namespace Duevio.Daiocr
             "company_name", "company_legal_form", "company_status", "company_vat", "company_tax_id",
             "company_registry_number", "company_euid", "company_lei", "company_city", "company_country",
             "unreadable_fields_count", "warning_codes",
+            "daiocr_version", "incomplete_steps",
         };
 
         /// <summary>One ordered dictionary of the most useful values (type-specific columns are null for other types).</summary>
@@ -51,6 +52,8 @@ namespace Duevio.Daiocr
             r["persons"] = string.Join(Sep, doc.KeyEntities.Persons.Select(p => p.FullName));
             r["organizations"] = string.Join(Sep, doc.KeyEntities.Organizations.Select(o => o.Name));
             r["unreadable_fields_count"] = doc.UnreadableFields.Count;
+            r["daiocr_version"] = doc.OriginalVersion ?? doc.DaiocrVersion;
+            r["incomplete_steps"] = string.Join(Sep, doc.IncompleteSteps);
             r["warning_codes"] = string.Join(Sep, doc.Warnings.Where(w => w.Code != null).Select(w => w.Code).Distinct().OrderBy(c => c, StringComparer.Ordinal));
 
             var id = doc.Identity;

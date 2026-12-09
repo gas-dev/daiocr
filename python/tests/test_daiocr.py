@@ -144,3 +144,104 @@ def test_cli(capsys):
     assert main(["validate", str(EXAMPLES)]) == 0
     assert main(["types"]) == 0
     assert "1003" in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------- 0.2: steps, conformance, migration
+FIXTURES_01 = sorted((EXAMPLES.parent / "tests" / "fixtures" / "v0.1").glob("*.daiocr"))
+
+
+def test_examples_use_current_version():
+    for path in ALL:
+        assert json.loads(path.read_text(encoding="utf-8"))["daiocr_version"] == daiocr.CURRENT_VERSION
+
+
+def test_steps_and_partial_analysis():
+    doc = daiocr.load(EXAMPLES / "partial_analysis_example.pdf.daiocr")
+    assert doc.is_completed("summary") and doc.summary
+    assert not doc.is_completed("key_entities") and doc.persons == []      # not searched, not "none found"
+    assert doc.step("data").status == "failed" and doc.step("data").message
+    assert doc.incomplete_steps == ["key_entities", "data"]
+    assert doc.to_record()["incomplete_steps"] == "key_entities; data"
+
+
+def test_fallback_is_recorded():
+    data = daiocr.load(EXAMPLES / "driving_licence_example.pdf.daiocr").step("data")
+    assert data.engine_name == "example-llm-b" and data.fallback_from["name"] == "example-llm"
+
+
+@pytest.mark.parametrize("path", FIXTURES_01, ids=lambda p: p.name)
+def test_legacy_01_files_are_read_and_migrated(path):
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert raw["daiocr_version"] == "0.1"
+    assert errors(daiocr.validate(raw)) == []                     # valid against the 0.1 schema
+    doc = daiocr.load(path)                                       # converted in memory
+    assert doc.version == "0.2" and doc.original_version == "0.1"
+    migrated = daiocr.migrate(raw)
+    assert errors(daiocr.validate(migrated)) == []                # valid against the 0.2 schema
+    for name, step in migrated["processing"]["steps"].items():
+        assert step["status"] in ("unknown", "not_applicable")    # never invented
+    assert raw["summary"] == migrated["summary"] and raw["pages"][0]["text"] == migrated["pages"][0]["text"]
+    assert daiocr.migrate(migrated) == migrated                   # idempotent
+
+
+def test_migrate_file_keeps_history(tmp_path):
+    legacy = FIXTURES_01[0]
+    target = tmp_path / legacy.name
+    target.write_text(legacy.read_text(encoding="utf-8"), encoding="utf-8")
+    out = daiocr.migrate_file(target)
+    assert out == target
+    assert json.loads(target.read_text(encoding="utf-8"))["daiocr_version"] == "0.2"
+    old = daiocr.history_files(target)
+    assert [h.name for h in old] == [legacy.name + ".old1"]
+    assert json.loads(old[0].read_text(encoding="utf-8"))["daiocr_version"] == "0.1"
+    assert daiocr.load(target).revision == 2
+    assert daiocr.migrate_file(target) is None                    # already current
+
+
+def test_strict_conformance():
+    base = json.loads((EXAMPLES / "id_card_example.pdf.daiocr").read_text(encoding="utf-8"))
+    for mutate in (
+        lambda d: d["pages"][0].pop("language"),                  # every page key required
+        lambda d: d["warnings"].append("plain text"),             # warnings are objects
+        lambda d: d["warnings"].append({"code": "NOTE", "message": "x"}),   # field required
+        lambda d: d.__setitem__("extra_key", 1),                  # no undefined keys
+        lambda d: d["processing"].__setitem__("ai_engine", None), # 0.1 key no longer allowed
+        lambda d: d["processing"]["steps"].pop("ocr"),            # every step required
+    ):
+        d = copy.deepcopy(base)
+        mutate(d)
+        assert errors(daiocr.validate(d)), mutate
+
+
+def test_step_rules():
+    base = json.loads((EXAMPLES / "partial_analysis_example.pdf.daiocr").read_text(encoding="utf-8"))
+
+    d = copy.deepcopy(base)
+    d["key_entities"]["persons"].append({"full_name": "X", "given_names": None, "surname": None, "birth_date": None,
+                                         "roles": [], "affiliations": [], "identifiers": [], "context": None,
+                                         "is_primary": False, "pages": [1]})
+    assert errors(daiocr.validate(d))                             # results while step not performed
+
+    d = copy.deepcopy(base)
+    d["processing"]["steps"]["data"]["status"] = "not_applicable" # identity card has a data profile
+    d["processing"]["steps"]["data"]["engine"] = None
+    assert errors(daiocr.validate(d))
+
+    d = copy.deepcopy(base)
+    d["processing"]["steps"]["classification"].update(status="unknown", completed_at=None)
+    issues = daiocr.validate(d)
+    assert not errors(issues) and any("reserved" in i.message for i in issues)
+
+
+def test_assemble_partial_run():
+    full = json.loads((EXAMPLES / "id_card_example.pdf.daiocr").read_text(encoding="utf-8"))
+    content = {k: v for k, v in full.items() if k not in ai.PRODUCER_BLOCKS}
+    content["key_entities"] = {"persons": [], "organizations": []}
+    content["data"] = None
+    doc = ai.assemble(content, source=full["source"], generated_at="2026-12-09T10:00:00+01:00",
+                      ocr_engine={"name": "o", "version": "1"}, ai_engine={"name": "m", "version": "1"},
+                      performed=("ocr", "classification", "summary"))
+    steps = doc["processing"]["steps"]
+    assert steps["summary"]["status"] == "completed" and steps["summary"]["engine"]["name"] == "m"
+    assert steps["key_entities"]["status"] == "not_performed" and steps["data"]["status"] == "not_performed"
+    assert errors(daiocr.validate(doc)) == []

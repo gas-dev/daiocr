@@ -13,7 +13,9 @@ Typical flow::
     doc = ai.assemble(model_json,
                       source=make_source("scan.pdf", page_count=len(page_texts)),
                       producer={"name": "my-app", "version": "1.0"},
-                      ai_engine={"name": "my-model", "version": "2026-11"})
+                      ocr_engine={"name": "my-ocr", "version": "1.0"},
+                      ai_engine={"name": "my-model", "version": "2026-11"},
+                      performed=("ocr", "classification", "summary"))   # the rest: not_performed
     save(doc, "scan.pdf")                             # writes scan.pdf.daiocr, keeps history
 
 The model only has to produce the content blocks; ``source`` and ``processing`` describe the file
@@ -28,6 +30,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
 from .registry import _resource_text
+from .migrate import CURRENT_VERSION, NO_PROFILE_CATEGORIES
 from .validation import schema
 
 TOOL_NAME = "write_daiocr"
@@ -90,14 +93,35 @@ def user_message(pages: Sequence[str], generated_language: str, file_name: Optio
     return "\n".join(lines)
 
 
+def step(status: str, engine: Optional[Dict[str, Any]] = None, completed_at: Optional[str] = None,
+         fallback_from: Optional[Dict[str, Any]] = None, message: Optional[str] = None) -> Dict[str, Any]:
+    """Build one ``processing.steps`` entry (SPEC §5.2.1)."""
+    return {"status": status, "engine": engine,
+            "completed_at": completed_at if status == "completed" else None,
+            "fallback_from": fallback_from, "message": message}
+
+
+AI_STEPS = ("classification", "summary", "key_entities", "data")
+
+
 def assemble(content: Any, source: Dict[str, Any], producer: Optional[Dict[str, Any]] = None,
              ocr_engine: Optional[Dict[str, Any]] = None, ai_engine: Optional[Dict[str, Any]] = None,
+             performed: Sequence[str] = ("ocr",) + AI_STEPS,
+             steps: Optional[Dict[str, Dict[str, Any]]] = None,
              detected_languages: Optional[List[str]] = None, generated_at: Optional[str] = None,
              revision: int = 1) -> Dict[str, Any]:
     """Merge the model output with the producer blocks into a complete document, in canonical key order.
 
-    ``content`` may be a dict or a JSON string. ``detected_languages`` defaults to the distinct
-    ``pages[].language`` values.
+    - ``content``: the model output, dict or JSON string.
+    - ``performed``: the steps actually run in this pass; the others are written as ``not_performed``.
+      The ``data`` step becomes ``not_applicable`` for categories without a data profile.
+    - ``ocr_engine`` / ``ai_engine``: engines recorded on the performed steps (``ocr`` / the AI steps).
+    - ``steps``: explicit entries that override the computed ones, e.g. for a fallback::
+
+          steps={"data": ai.step("completed", engine=model_b, completed_at=now,
+                                 fallback_from=model_a, message="model_a timed out")}
+
+    ``detected_languages`` defaults to the distinct ``pages[].language`` values.
     """
     body = json.loads(content) if isinstance(content, str) else copy.deepcopy(content)
     for block in PRODUCER_BLOCKS:
@@ -105,15 +129,28 @@ def assemble(content: Any, source: Dict[str, Any], producer: Optional[Dict[str, 
     if detected_languages is None:
         detected_languages = sorted({p.get("language") for p in body.get("pages", [])
                                      if isinstance(p, dict) and p.get("language")})
+    now = generated_at or datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    category = (body.get("document_type") or {}).get("category")
+
+    computed: Dict[str, Dict[str, Any]] = {}
+    for name in ("ocr",) + AI_STEPS:
+        engine = ocr_engine if name == "ocr" else ai_engine
+        if name == "data" and category in NO_PROFILE_CATEGORIES and "classification" in performed:
+            computed[name] = step("not_applicable")
+        elif name in performed:
+            computed[name] = step("completed", engine=engine, completed_at=now)
+        else:
+            computed[name] = step("not_performed")
+    computed.update(steps or {})
+
     doc: Dict[str, Any] = {
-        "daiocr_version": "0.1",
+        "daiocr_version": CURRENT_VERSION,
         "source": source,
         "processing": {
-            "generated_at": generated_at or datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds"),
+            "generated_at": now,
             "revision": revision,
             "producer": producer,
-            "ocr_engine": ocr_engine,
-            "ai_engine": ai_engine,
+            "steps": computed,
             "detected_languages": detected_languages,
         },
     }

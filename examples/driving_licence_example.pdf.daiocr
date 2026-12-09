@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.1",
+  "daiocr_version": "0.2",
   "source": {
     "file_name": "driving_licence_example.pdf",
     "mime_type": "application/pdf",
@@ -14,13 +14,60 @@
       "name": "duevio-ai-ocr",
       "version": "0.1.0"
     },
-    "ocr_engine": {
-      "name": "example-ocr",
-      "version": "1.0"
-    },
-    "ai_engine": {
-      "name": "example-llm",
-      "version": "2026-11"
+    "steps": {
+      "ocr": {
+        "status": "completed",
+        "engine": {
+          "name": "example-ocr",
+          "version": "1.0"
+        },
+        "completed_at": "2026-12-08T09:45:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "classification": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-08T09:45:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "summary": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-08T09:45:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "key_entities": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-08T09:45:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "data": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm-b",
+          "version": "2026-10"
+        },
+        "completed_at": "2026-12-08T09:45:00+01:00",
+        "fallback_from": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "message": "example-llm timed out on the data step; retried with example-llm-b"
+      }
     },
     "detected_languages": [
       "fr"
@@ -120,13 +167,13 @@
   "warnings": [
     {
       "code": "DOCUMENT_EXPIRED",
-      "field": "data.document.expiry_date",
-      "message": "The document expired on 2025-06-30."
+      "message": "The document expired on 2025-06-30.",
+      "field": "data.document.expiry_date"
     },
     {
       "code": "PROBABLY_ILLEGIBLE",
-      "field": "data.holder.sex",
-      "message": "Field expected on this model but not found on the scan."
+      "message": "Field expected on this model but not found on the scan.",
+      "field": "data.holder.sex"
     }
   ]
 }

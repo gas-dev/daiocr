@@ -155,4 +155,85 @@ public class DaiocrTests
         Assert.Equal(9000, DocumentTypeRegistry.Default.TypeIdFor("other", "brand_new_type"));
         Assert.Contains("\"$defs\"", DaiocrJson.SchemaJson);
     }
+
+    // ------------------------------------------------------------------ 0.2: steps, migration
+    private static string Fixture01(string name) => Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1", name);
+
+    public static TheoryData<string> Legacy01()
+    {
+        var data = new TheoryData<string>();
+        foreach (var f in Directory.GetFiles(Path.GetDirectoryName(Fixture01("x"))!, "*.daiocr")) data.Add(Path.GetFileName(f));
+        return data;
+    }
+
+    [Theory, MemberData(nameof(Legacy01))]
+    public void Legacy_01_files_are_read_and_converted(string name)
+    {
+        var doc = DaiocrFiles.Load(Fixture01(name));
+        Assert.Equal("0.2", doc.DaiocrVersion);
+        Assert.Equal("0.1", doc.OriginalVersion);
+        Assert.All(ProcessingSteps.Names, n => Assert.Contains(doc.Step(n).Status, new[] { "unknown", "not_applicable" }));
+        Assert.DoesNotContain(DaiocrValidator.Validate(doc), i => i.IsError);
+
+        // same conversion as the Python connector: compare with daiocr.migrate() output semantics
+        var raw = (JsonObject)JsonNode.Parse(File.ReadAllText(Fixture01(name)))!;
+        var migrated = DaiocrMigration.Migrate(raw);
+        Assert.Equal(raw["summary"]!.ToJsonString(), migrated["summary"]!.ToJsonString());
+        Assert.True(JsonNode.DeepEquals(migrated, DaiocrMigration.Migrate(migrated)));   // idempotent
+
+        // identical to the reference conversion shared with the Python connector
+        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.2", name);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(golden)), migrated), "differs from " + golden);
+    }
+
+    [Fact]
+    public void Partial_analysis()
+    {
+        var doc = DaiocrFiles.Load(Ex("partial_analysis_example.pdf.daiocr"));
+        Assert.True(doc.IsCompleted("summary"));
+        Assert.False(doc.IsCompleted("key_entities"));
+        Assert.Empty(doc.KeyEntities.Persons);                       // not searched, not "none found"
+        Assert.Equal("failed", doc.Step("data").Status);
+        Assert.Equal(new[] { "key_entities", "data" }, doc.IncompleteSteps);
+        Assert.Null(doc.Identity);
+    }
+
+    [Fact]
+    public void Fallback_is_recorded()
+    {
+        var step = DaiocrFiles.Load(Ex("driving_licence_example.pdf.daiocr")).Step("data");
+        Assert.Equal("example-llm-b", step.Engine!.Name);
+        Assert.Equal("example-llm", step.FallbackFrom!.Name);
+    }
+
+    [Fact]
+    public void Step_rules_are_enforced()
+    {
+        var doc = DaiocrFiles.Load(Ex("partial_analysis_example.pdf.daiocr"));
+        doc.KeyEntities.Persons.Add(new KeyPerson { FullName = "X" });
+        Assert.Contains(DaiocrValidator.Validate(doc), i => i.IsError && i.Path == "key_entities");
+
+        doc = DaiocrFiles.Load(Ex("contract_example.pdf.daiocr"));
+        doc.Processing.Steps.Data.Status = "completed";               // contract has no data profile
+        Assert.Contains(DaiocrValidator.Validate(doc), i => i.IsError && i.Path == "processing.steps.data.status");
+    }
+
+    [Fact]
+    public void Migrate_file_keeps_history()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "daiocr-mig-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string target = Path.Combine(dir, "id_card_example.pdf.daiocr");
+            File.Copy(Fixture01("id_card_example.pdf.daiocr"), target);
+            Assert.NotNull(DaiocrMigration.MigrateFile(target));
+            var doc = DaiocrFiles.Load(target);
+            Assert.Null(doc.OriginalVersion);
+            Assert.Equal(2, doc.Processing.Revision);
+            Assert.Equal(new[] { "id_card_example.pdf.daiocr.old1" }, DaiocrFiles.HistoryFiles(target).Select(Path.GetFileName));
+            Assert.Null(DaiocrMigration.MigrateFile(target));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
 }

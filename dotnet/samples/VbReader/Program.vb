@@ -25,15 +25,23 @@ Module Program
                 Console.WriteLine($"  organization: {org.Name,-20} VAT={If(org.Identifier("VAT"), "-")}")
             Next
 
-            ' Typed data by category
-            If doc.IsIdentityDocument Then
+            ' Format 0.2: empty results mean "nothing found" only if their step is completed
+            If doc.IncompleteSteps.Count > 0 Then
+                Console.WriteLine($"  incomplete steps: {String.Join(", ", doc.IncompleteSteps)}")
+            End If
+
+            ' Typed data by category (only when the data step was completed)
+            If Not doc.IsCompleted("data") Then
+                Console.WriteLine($"  data: {doc.Step("data").Status}")
+            ElseIf doc.IsIdentityDocument Then
                 Dim id As IdentityData = doc.Identity
                 Dim state As String = If(id.Document.IsExpired.GetValueOrDefault(), "EXPIRED", "valid")
                 Console.WriteLine($"  document no. {id.Document.Number}, expires {id.Document.ExpiryDate} ({state})")
             ElseIf doc.IsCompanyRegistryExtract Then
                 Dim company As CompanyData = doc.Company
                 Console.WriteLine($"  company: {company.Company.Name} — {company.Company.Status}, VAT {company.Company.Identifier("VAT")}")
-            ElseIf doc.IsMultipleDocuments Then
+            End If
+            If doc.IsMultipleDocuments Then
                 For Each part As DocumentPart In doc.Documents
                     Console.WriteLine($"  part pages {String.Join(",", part.Pages)}: [{part.DocumentType.TypeId}] {part.Description}")
                 Next

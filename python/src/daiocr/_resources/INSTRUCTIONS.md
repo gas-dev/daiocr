@@ -1,4 +1,4 @@
-# Instructions for AI models — writing a `.daiocr` file
+# Instructions for AI models — writing a `.daiocr` file (format version 0.2, beta)
 
 > **Audience:** a language model (LLM) that receives the OCR text of a scanned document and must produce
 > its `.daiocr` sidecar. Load this file as the system prompt, or point your agent to it.
@@ -14,16 +14,19 @@ You receive:
 - optionally the page images;
 - the value of `generated_language` (ISO 639-1, e.g. `it`, `en`), chosen by the operator.
 
-You return **one JSON object** that validates against `schema/daiocr-0.1.schema.json`.
-The blocks `source` and `processing` describe the file and the run: the calling program fills them in
-(file name, size, hash, page count, timestamp, revision, engines). If you are asked to produce them, copy the values
-you are given; never invent a hash, a size or a date.
+You return **one JSON object** with the content blocks of a `.daiocr` file
+(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.2.schema.json`).
+The blocks `daiocr_version`, `source` and `processing` describe the file and the run: the calling program fills them in
+(file name, size, hash, page count, timestamp, revision, and the status and engine of every step). Never produce them
+yourself and never invent a hash, a size or a date.
 
 ## 2. Golden rules
 
 1. **Never invent.** Write only what you read. If a value is not in the document, write `null` (or `[]`).
    If you deduce a value instead of reading it, add a warning with code `INFERRED` and the field path.
-2. **Every field is always present.** Never omit a key defined by the schema; use `null` / `[]` / `{}`.
+2. **Every field is always present, at every level** — including `pages[].confidence`, `pages[].language`,
+   `warnings[].field` and every key of the data profiles. Use `null` / `[]` / `{}` when there is no value.
+   **Never add keys** the schema does not define: extra readable data goes into `additional_fields`.
 3. **English for everything technical.** Keys, enum values, codes and warning messages are in English.
 4. **Two kinds of text:**
    - values **read** from the document (names, addresses, `label`, page text) stay exactly as written, in the document's language;
@@ -35,6 +38,13 @@ you are given; never invent a hash, a size or a date.
 6. **Output JSON only**, no comments, no Markdown fences, UTF-8.
 
 ## 3. Step by step
+
+> **Partial runs.** The caller may ask you to perform only some steps (e.g. classification and summary now,
+> key entities and data later). For every step you were **not** asked to perform, return its neutral empty values —
+> `summary: ""`, `key_entities: {"persons": [], "organizations": []}`, `data: null`, `documents[].description: ""`,
+> unknown classification `{type_id: 0, category: "unknown", …}` — and nothing else. Never fill in results of a step
+> you did not perform: the program records each step's status in `processing.steps`, and empty values of a
+> completed step mean "nothing found".
 
 ### Step 1 — Is it one document or several?
 Look at all the pages. If the file contains **two or more distinct documents** (e.g. an identity card followed by a
@@ -103,12 +113,16 @@ One entry per page, `number` from 1 to `page_count`, `text` = the page text as r
 A page with no text keeps its number with `"text": ""` and a `NO_TEXT` warning.
 
 ### Step 8 — Warnings
-Use `warnings` for anything the reader should know, with codes `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`,
-`INFERRED`, `NO_TEXT`, `POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, an English `message` and the `field` path.
+Use `warnings` for anything the reader should know. Every warning is an **object with all three keys**:
+`{"code": "...", "message": "...", "field": "data.holder.birth_place" | null}`.
+Codes: `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`, `POSSIBLE_HOMONYM`,
+`DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `NOTE`. The message is in English; `field` is `null` for the whole document.
 
 ## 4. Final checklist
 
-- [ ] Valid JSON, every key of the schema present.
+- [ ] Valid JSON, every key of the schema present at every level, no undefined keys.
+- [ ] Warnings are objects with `code`, `message`, `field`.
+- [ ] Steps you were not asked to perform have neutral empty values only.
 - [ ] `type_id` / `category` / `subtype` match the registry.
 - [ ] `summary` ≤ 300 characters; descriptions and contexts in `generated_language`.
 - [ ] No invented values; deductions flagged `INFERRED`.

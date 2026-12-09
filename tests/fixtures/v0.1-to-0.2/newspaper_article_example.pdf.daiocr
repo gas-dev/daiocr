@@ -1,0 +1,147 @@
+{
+  "daiocr_version": "0.2",
+  "source": {
+    "file_name": "newspaper_article_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 1204551,
+    "sha256": "6f4be8c266ee5a3b466101c65443205ba47d52442a74c5f032b4607ac94b04a5",
+    "page_count": 1
+  },
+  "processing": {
+    "generated_at": "2026-12-08T10:05:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "steps": {
+      "ocr": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-ocr",
+          "version": "1.0"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "classification": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "summary": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "key_entities": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "data": {
+        "status": "not_applicable",
+        "engine": null,
+        "completed_at": null,
+        "fallback_from": null,
+        "message": null
+      }
+    },
+    "detected_languages": [
+      "it"
+    ]
+  },
+  "generated_language": "en",
+  "summary": "Fictitious local news article: Esempio Software S.r.l. opens a new office in Turin; CEO Anna Verdi comments, the mayor's office is mentioned.",
+  "document_type": {
+    "type_id": 9002,
+    "category": "other",
+    "subtype": "newspaper_article",
+    "label": null,
+    "country": "IT",
+    "confidence": 0.88
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Anna Verdi",
+        "given_names": "Anna",
+        "surname": "Verdi",
+        "birth_date": null,
+        "roles": [
+          "mentioned"
+        ],
+        "affiliations": [
+          {
+            "organization": "Esempio Software S.r.l.",
+            "role": "ceo"
+          }
+        ],
+        "identifiers": [],
+        "context": "CEO of Esempio Software S.r.l., quoted about the new office.",
+        "is_primary": false,
+        "pages": [
+          1
+        ]
+      },
+      {
+        "full_name": "Paolo Neri",
+        "given_names": "Paolo",
+        "surname": "Neri",
+        "birth_date": null,
+        "roles": [
+          "author"
+        ],
+        "affiliations": [],
+        "identifiers": [],
+        "context": "Author of the article.",
+        "is_primary": false,
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "organizations": [
+      {
+        "name": "Esempio Software S.r.l.",
+        "roles": [
+          "mentioned"
+        ],
+        "identifiers": [],
+        "context": "Company opening a new office in Turin; main subject of the article.",
+        "is_primary": true,
+        "pages": [
+          1
+        ]
+      }
+    ]
+  },
+  "data": null,
+  "pages": [
+    {
+      "number": 1,
+      "text": "CRONACA LOCALE\nEsempio Software apre una nuova sede a Torino\ndi Paolo Neri\nLa società Esempio Software S.r.l. ha inaugurato ieri una nuova sede... «Un passo importante», ha dichiarato l'amministratrice delegata Anna Verdi...",
+      "confidence": 0.94,
+      "language": "it"
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": []
+}

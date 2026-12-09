@@ -13,8 +13,8 @@
 
 ## Specification
 
-- [SPEC.md](https://raw.githubusercontent.com/gas-dev/daiocr/main/SPEC.md): full format specification v0.1
-- [JSON Schema](https://raw.githubusercontent.com/gas-dev/daiocr/main/schema/daiocr-0.1.schema.json)
+- [SPEC.md](https://raw.githubusercontent.com/gas-dev/daiocr/main/SPEC.md): full format specification v0.2 (beta)
+- [JSON Schema](https://raw.githubusercontent.com/gas-dev/daiocr/main/schema/daiocr-0.2.schema.json)
 - [Examples](https://github.com/gas-dev/daiocr/tree/main/examples): one fictitious file per case
 
 ## Connectors

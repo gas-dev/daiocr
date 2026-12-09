@@ -43,7 +43,10 @@ CI runs the same checks on Linux and Windows.
 
 ## Versioning
 
+- Full policy: [VERSIONING.md](VERSIONING.md). Every `0.x` version is beta; the first stable will be explicitly marked.
 - The specification uses `MAJOR.MINOR` (`daiocr_version`); until 1.0, minor versions may change the format.
+- A format change needs: a new frozen schema, the archived previous spec, a migration in every connector with
+  reference outputs, legacy fixtures, and a detailed compatibility analysis in [docs/compatibility/](docs/compatibility/).
 - The registry has its own integer `registry_version`, increased on every change.
 - Connectors use semantic versioning and declare the spec version they implement.
 - Every change is recorded in [CHANGELOG.md](CHANGELOG.md).

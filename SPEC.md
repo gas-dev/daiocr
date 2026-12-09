@@ -1,10 +1,11 @@
 # Duevio AI OCR — `.daiocr` File Format Specification
 
-**Version:** 0.1 (draft)
-**Status:** draft — open for feedback, not yet stable
-**Date:** 2026-12-08
+**Version:** 0.2
+**Status:** **beta** — usable, but may still change. The first stable version will be explicitly marked as *stable* (see [VERSIONING.md](VERSIONING.md)).
+**Date:** 2026-12-09
+**Previous versions:** [0.1](spec/archive/SPEC-0.1.md) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md)
 **Editor:** Duevio AI Department
-**Schema:** [`schema/daiocr-0.1.schema.json`](schema/daiocr-0.1.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
+**Schema:** [`schema/daiocr-0.2.schema.json`](schema/daiocr-0.2.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
 
 ---
 
@@ -29,11 +30,12 @@ The goal is that anyone (a program, a database, another AI) can understand what 
 | # | Principle | In practice |
 |---|---|---|
 | P1 | **Lives next to the original** | Same folder, same name + `.daiocr`. |
-| P2 | **Always the same structure** | Every defined field is always present. If the document does not contain the data, the value is `null` (or an empty list `[]`). Fields are never omitted. |
+| P2 | **Always the same structure** | Every defined field is always present, at every level (including `pages[]`, `warnings[]` and the data profiles). If the document does not contain the data, the value is `null` (or an empty list `[]`). Fields are never omitted, and producers never add keys the specification does not define (extra data goes into `additional_fields`, §8.4). The JSON Schema enforces both rules. |
 | P3 | **Never invent** | Only what is read in the document is filled in. Data that is inferred rather than read must be flagged with a `warning` of code `INFERRED` (§5.7). |
 | P4 | **European by design** | No field is specific to a single country. National identifiers (Italian codice fiscale, REA, SIREN, HRB…) are entries in a list with scheme + country. |
 | P5 | **English for everything technical** | The whole protocol is in English: field names, enumerated values, codes, warning codes and messages, schema, documentation. Field names are never translated. Values **read** from the document stay in the document's language; **generated** texts (descriptions) are in the language chosen by whoever runs the engine, declared in `generated_language` (§5.3). |
-| P6 | **Evolvable** | Each version adds document types. A reader must ignore fields it does not know. Document types live in a public registry with permanent IDs that only grows (§5.4.2). |
+| P6 | **Evolvable** | Each version adds document types. A reader must ignore fields it does not know (a file written with a newer version stays readable). Document types live in a public registry with permanent IDs that only grows (§5.4.2). Versions and compatibility rules: §13 and [VERSIONING.md](VERSIONING.md). |
+| P7 | **Explicit about what was done** | Every processing step records whether it was performed (`processing.steps`, §5.2.1). An empty result means "nothing found" only if its step is `completed`. |
 
 ---
 
@@ -87,9 +89,9 @@ scans/
 
 ```jsonc
 {
-  "daiocr_version": "0.1",            // specification version
+  "daiocr_version": "0.2",            // specification version
   "source":         { ... },          // the original file
-  "processing":     { ... },          // when it was generated, with which engines
+  "processing":     { ... },          // when it was generated, which steps were run, with which engines
   "generated_language": "it",         // language of generated texts (ISO 639-1)
   "summary":        "...",            // max 300 characters
   "document_type":  { ... },          // classification
@@ -121,20 +123,83 @@ the long page text is at the end.
 
 ### 5.2 `processing`
 
-Describes **how and when** the file was produced. The mandatory values are the generation timestamp and the revision number:
-engines are optional (the producer may choose not to declare them) and are then `null`,
-but the field is still present (principle P2).
+Describes **how and when** the file was produced and **which steps** were performed, each with its own engine.
 
-| Field | Type | Required | Description |
+| Field | Type | Value | Description |
 |---|---|---|---|
-| `generated_at` | string | **yes** | Date and time the `.daiocr` was generated, ISO 8601 with offset, e.g. `2026-12-08T10:15:00+01:00`. |
-| `revision` | integer | **yes** | Processing number for this original: `1` the first time, then +1 at each reprocessing. Equals the number of history files (§3.1) + 1. |
-| `producer` | object \| null | no | The program that wrote the file: `{ "name", "version" }`, e.g. `duevio-ai-ocr` `0.1.0`. |
-| `ocr_engine` | object \| null | no | The engine that read the page text: `{ "name", "version" }`, e.g. Tesseract `5.4`. |
-| `ai_engine` | object \| null | no | The AI engine that wrote descriptions, classification and data extraction: `{ "name", "version" }` (`version` = model/version). |
-| `detected_languages` | string[] | — | Languages detected in the document, ISO 639-1 (`it`, `en`, `de`…). `[]` if none detected. |
+| `generated_at` | string | **required** | Date and time this `.daiocr` was written, ISO 8601 with offset, e.g. `2026-12-08T10:15:00+01:00`. |
+| `revision` | integer | **required** | Processing number for this original: `1` the first time, then +1 at each rewrite (§3.1). |
+| `producer` | object \| null | nullable | The program that wrote the file: `{ "name", "version" }`, e.g. `duevio-ai-ocr` `0.2.0`. |
+| `steps` | object | **required** | Status and engine of every processing step (§5.2.1). |
+| `detected_languages` | string[] | `[]` if none | Languages detected in the document, ISO 639-1 (`it`, `en`, `de`…). |
 
 The page count is not here but in `source.page_count` (§5.1), because it describes the document, not the processing.
+
+> Changed in 0.2: `processing.ocr_engine` and `processing.ai_engine` were replaced by `processing.steps`
+> (compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md)).
+
+#### 5.2.1 `processing.steps` — what was done, by which engine
+
+A `.daiocr` can be written **in stages**: the page text and the summary are often ready before the structured
+extraction, and a step can be redone with another engine after a failure. `steps` records, for each step, whether it
+was performed and by whom, so that a reader can tell **"nothing found"** from **"not searched yet"**.
+
+```jsonc
+"steps": {
+  "ocr":            { "status": "completed",      "engine": { "name": "example-ocr", "version": "1.0" },  "completed_at": "2026-12-09T10:00:05+01:00", "fallback_from": null, "message": null },
+  "classification": { "status": "completed",      "engine": { "name": "model-a", "version": "2026-11" },  "completed_at": "2026-12-09T10:00:09+01:00", "fallback_from": null, "message": null },
+  "summary":        { "status": "completed",      "engine": { "name": "model-a", "version": "2026-11" },  "completed_at": "2026-12-09T10:00:09+01:00", "fallback_from": null, "message": null },
+  "key_entities":   { "status": "not_performed",  "engine": null, "completed_at": null, "fallback_from": null, "message": null },
+  "data":           { "status": "completed",      "engine": { "name": "model-b", "version": "2026-10" },  "completed_at": "2026-12-09T10:01:30+01:00",
+                      "fallback_from": { "name": "model-a", "version": "2026-11" }, "message": "model-a timed out; retried with model-b" }
+}
+```
+
+**The five steps** — always all present:
+
+| Step | Produces |
+|---|---|
+| `ocr` | `pages[].text`, `pages[].confidence`, `pages[].language`, `processing.detected_languages` |
+| `classification` | `document_type`, `documents` |
+| `summary` | `summary`, `documents[].description` |
+| `key_entities` | `key_entities` |
+| `data` | `data`, `unreadable_fields`, the data-related `warnings` |
+
+**Fields of a step** — all always present:
+
+| Field | Type | Description |
+|---|---|---|
+| `status` | enum | `completed` · `not_performed` · `failed` · `not_applicable` · `unknown` (meanings below). |
+| `engine` | object \| null | `{ "name", "version" }` of the engine that performed the step (`version` = model / release); `null` if not performed or not declared. |
+| `completed_at` | string \| null | When the step finished successfully (ISO 8601 with offset); `null` unless `completed`. |
+| `fallback_from` | object \| null | If this result comes from a fallback, the engine that was tried first and failed; otherwise `null`. Lets results be compared across engines. |
+| `message` | string \| null | Short English note, e.g. the reason of a failure or of a fallback. |
+
+**Statuses and what they mean for the content**
+
+| `status` | Meaning | Content of the step's blocks |
+|---|---|---|
+| `completed` | The step ran successfully. | The values are the result. **Empty lists and `null` mean "nothing found / absent".** |
+| `not_performed` | The step has not been run (yet). | Neutral empty values (table below). Nothing can be concluded from them. |
+| `failed` | The step was attempted and failed; `message` says why. | Neutral empty values, as for `not_performed`. |
+| `not_applicable` | The step does not apply. Only valid for `data` when the category has no data profile (`other`, `unknown`, `multiple_documents`). | `data` = `null`. |
+| `unknown` | The status was not recorded. **Only for files converted from version 0.1**, which had no steps. | The values are kept as they were; a reader should treat empty results as uncertain. Producers must not write `unknown` in new files. |
+
+**Neutral empty values** when a step is `not_performed` or `failed`:
+
+| Step | Neutral values |
+|---|---|
+| `ocr` | every `pages[].text` = `""`, `confidence` and `language` = `null`, `detected_languages` = `[]` (the `pages` entries are still present, one per page) |
+| `classification` | `document_type` = `{ "type_id": 0, "category": "unknown", "subtype": null, "label": null, "country": null, "confidence": 0 }`, `documents` = `[]` |
+| `summary` | `summary` = `""`, every `documents[].description` = `""` |
+| `key_entities` | `persons` = `[]`, `organizations` = `[]` |
+| `data` | `data` = `null` |
+
+**Rules**
+- If `classification` is not `completed`, `data` cannot be `completed`.
+- When a step is completed in a later run, the file is rewritten with the step's results, its new status and engine,
+  following the history rule (§3.1): the previous file becomes `.oldN`, `revision` grows by one.
+- Steps not redone in a rewrite keep their previous status, engine and `completed_at`.
 
 ### 5.3 `generated_language` and `summary`
 
@@ -171,7 +236,7 @@ Example (`"en"`): *"Italian electronic identity card of Mario Rossi, born in Mil
 | `country` | string \| null | Issuing country, ISO 3166-1 alpha-2 (`IT`, `DE`, `FR`…). |
 | `confidence` | number | Classification confidence, 0–1. |
 
-**Categories v0.1**
+**Categories**
 
 | `category` | Description | Section |
 |---|---|---|
@@ -327,7 +392,7 @@ they will stay empty.
   Exception: they are included, with the normal roles, when they are themselves a subject of the content
   (e.g. a newspaper article about a notary, a contract signed by a chamber of commerce as a party).
 
-**Role vocabulary v0.1** (extensible):
+**Role vocabulary** (extensible):
 - *Identity:* `holder`
 - *Companies and registries:* `subject`, `director`, `chairman`, `ceo`, `managing_director`, `sole_director`, `board_member`,
   `statutory_auditor`, `auditor`, `shareholder`, `partner`, `beneficial_owner`, `legal_representative`,
@@ -349,16 +414,28 @@ they will stay empty.
 - The number of entries always equals `source.page_count`: a page with no recognized text (blank, photo only,
   unreadable) **keeps its number** with `"text": ""`.
 - `text` is the raw OCR text, with `\n` for line breaks.
+- Every entry has all four fields: `number`, `text`, `confidence` (0–1 or `null`), `language` (ISO 639-1 or `null`).
 - A single page can be extracted simply with `pages[n-1]`.
 
 ### 5.7 `warnings`
 
-List of strings or objects `{ "code", "message", "field" }` reporting: unreadable page, expired document,
-uncertain data, MRZ inconsistent with the visual zone, etc.
-Codes are `UPPER_SNAKE_CASE` and messages are in English.
+List of objects reporting unreadable pages, expired documents, uncertain data, MRZ inconsistent with the visual zone, etc.
+Every entry has **all three fields**:
 
-**Warning codes v0.1** (extensible): `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`,
-`POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`.
+```json
+{ "code": "DOCUMENT_EXPIRED", "message": "The document expired on 2025-06-30.", "field": "data.document.expiry_date" }
+```
+
+| Field | Type | Description |
+|---|---|---|
+| `code` | string | `UPPER_SNAKE_CASE` code (list below). |
+| `message` | string | Explanation in English. |
+| `field` | string \| null | Path of the field concerned (same notation as `unreadable_fields`), `null` if the warning is about the whole document. |
+
+**Warning codes** (extensible): `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`,
+`POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `NOTE` (generic note; also used for plain-text warnings converted from 0.1).
+
+> Changed in 0.2: plain-string warnings are no longer allowed, and `field` is always present.
 
 ---
 
@@ -388,7 +465,7 @@ Codes are `UPPER_SNAKE_CASE` and messages are in English.
     "expiry_date": "2031-03-12",
     "is_expired": false,                // computed at processing date
     "mrz": "C<ITACA12345AB...",         // raw MRZ line(s), if present
-    "driving_categories": []            // driving licence only: [{ "category": "B", "issue_date": "...", "expiry_date": "..." }]
+    "driving_categories": []            // driving licence only: [{ "category": "B", "issue_date": "..." | null, "expiry_date": "..." | null }]
   },
   "holder": {
     "surname": "Rossi",
@@ -469,6 +546,10 @@ Codes are `UPPER_SNAKE_CASE` and messages are in English.
 
 All `officers` and `shareholders` must **also** be listed in `key_entities` (§5.5).
 
+Every key shown above is always present (P2): `activity_codes[].description`, all fields of `share_capital` and
+`contacts`, and `officers[].person.birth_date` / `identifiers` are `null` / `[]` when the document does not give them.
+`share_capital` itself may be `null` when the document states no capital.
+
 **`activity_description` — at most 300 words.** Describes what the company does, based on the corporate purpose
 and the business activity stated in the document. Unlike `summary` (300 *characters*, about the document), this limit is
 in **words** because corporate purpose clauses are often long: beyond 300 words it must be summarized, without adding
@@ -505,7 +586,7 @@ A single structure for **all** person and company identifiers in Europe:
 | `value` | Value as read, without superfluous spaces. |
 | `local_name` | Local name, as written in the document: "Codice fiscale", "REA", "SIREN", "HRB", "Steuer-ID", "NIF", "Company number"… |
 
-**Schemes v0.1:**
+**Schemes:**
 `TIN` (tax identification number, e.g. Italian codice fiscale), `VAT`, `COMPANY_REGISTRY_NUMBER` (REA, HRB, SIREN, Companies House…),
 `EUID` (European Unique Identifier, BRIS system), `LEI`, `NATIONAL_ID` (national personal number), `SOCIAL_SECURITY`, `OTHER`.
 
@@ -564,14 +645,14 @@ A field without a value is always `null`, but the reason can differ. There are *
 
 ### 9.2 Confidence
 
-In v0.1 confidence is given at classification level (`document_type.confidence`) and at page level (`pages[].confidence`).
+Confidence is given at classification level (`document_type.confidence`) and at page level (`pages[].confidence`).
 Doubts about single fields go into `warnings` with the field path, e.g.:
 
 ```json
 { "code": "LOW_CONFIDENCE", "field": "data.holder.birth_place", "message": "Text partially illegible" }
 ```
 
-Per-field confidence is **not** part of v0.1; it is planned for a later version (see §11, §12).
+Per-field confidence is **not** part of 0.2; it is planned for a later version (see §11, §12).
 
 ---
 
@@ -598,14 +679,31 @@ structured and therefore easier to copy and index. Consequently:
 9. ~~**Ideas from another draft**~~ — **Decided (2026-12-08):** adopted empty pages with `text: ""`, codes always strings, `nationalities` as a list, `additional_fields`, separate registered office / headquarters, `other` / `unknown` categories, homonym rule; key entities with minimal data (only the name required).
 10. ~~**Protocol language**~~ — **Decided (2026-12-08):** the whole protocol and all technical data are in English (see P5).
 11. ~~**Document type registry**~~ — **Decided (2026-12-08):** public registry of document types with permanent numeric IDs, written in the file as `type_id`; it only grows, for backward compatibility (see §5.4.2).
+12. ~~**Partial analysis**~~ — **Decided (2026-12-09, v0.2):** `processing.steps` records the status of each step; empty results mean "nothing found" only when the step is `completed` (see §5.2.1).
+13. ~~**Engine per step**~~ — **Decided (2026-12-09, v0.2):** each step records its own engine and an optional `fallback_from`; `ocr_engine` / `ai_engine` removed (see §5.2.1).
+14. ~~**Conformance of optional fields**~~ — **Decided (2026-12-09, v0.2):** every defined key is required at every level (nullable where needed), warnings are always objects, producers add no undefined keys; the schema enforces it (see P2, §5.6, §5.7).
 
 ---
 
 ## 12. Indicative roadmap
 
-| Version | Content |
-|---|---|
-| 0.1 | Common structure, `identity_document`, `company_registry_extract` |
-| 0.2 | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
-| 0.3 | Contracts, notarial deeds, powers of attorney |
-| 1.0 | Stable specification and final JSON Schema |
+| Version | Status | Content |
+|---|---|---|
+| 0.1 | beta, superseded | Common structure, `identity_document`, `company_registry_extract`, multiple documents, registry |
+| **0.2** | **beta, current** | Processing steps with per-step engines, strict conformance (every key always present), warnings as objects |
+| 0.3 | planned | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
+| 0.4 | planned | Contracts, notarial deeds, powers of attorney |
+| 1.0 | planned — **first stable** | Stable specification and schema; from then on only backward-compatible changes within 1.x |
+
+---
+
+## 13. Versions and compatibility
+
+- `daiocr_version` is `MAJOR.MINOR`. All `0.x` versions are **beta**; the first stable version will be explicitly
+  declared *stable* (in this header, the README, the CHANGELOG and a Git tag). Full policy: [VERSIONING.md](VERSIONING.md).
+- **New implementations should always write the latest version** (currently 0.2) and read every published version.
+- Readers identify the version from `daiocr_version` and validate a file against **the schema of its own version**
+  (`schema/daiocr-<version>.schema.json`); published schemas are never modified.
+- Files of an older version can be converted to the current one with a documented, deterministic migration;
+  the official connectors do it automatically when reading (`daiocr migrate` rewrites files on disk).
+- Every version comes with a compatibility analysis in [`docs/compatibility/`](docs/compatibility/).

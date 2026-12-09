@@ -1,4 +1,4 @@
-"""Command line: ``daiocr validate | show | export | types | history | prompt | tool``."""
+"""Command line: ``daiocr validate | show | export | migrate | types | history | prompt | tool``."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from typing import Iterable, List, Optional
 from . import ai
 from .export import export_csv, to_record
 from .files import find_sidecars, history_files, is_sidecar, load, sidecar_path
+from .migrate import CURRENT_VERSION, migrate_file
 from .registry import registry
 from .validation import ERROR, validate_file
 
@@ -47,6 +48,12 @@ def cmd_show(args) -> int:
     doc = load(args.path)
     dt = doc.document_type
     print(f"File        {doc.file_name}  ({doc.page_count} pages, revision {doc.revision}, {doc.generated_at})")
+    if doc.was_migrated:
+        print(f"Version     {doc.original_version} on disk, shown as {doc.version} (run 'daiocr migrate' to convert)")
+    for st in doc.steps.values():
+        engine = f"{st.engine_name}" if st.engine else "-"
+        extra = f"  (fallback from {st.fallback_from.get('name')})" if st.fallback_from else ""
+        print(f"Step        {st.name:<15}{st.status:<15}{engine}{extra}")
     print(f"Type        {dt.type_id} {dt.name or ''} — {dt.category}/{dt.subtype}  confidence {dt.confidence}")
     print(f"Summary     {doc.summary}")
     for part in doc.documents:
@@ -75,6 +82,23 @@ def cmd_export(args) -> int:
     else:
         n = export_csv(docs, args.csv, delimiter=args.delimiter)
         print(f"{n} rows written to {args.csv}")
+    return 0
+
+
+def cmd_migrate(args) -> int:
+    files = _targets(args.paths)
+    changed = 0
+    for f in files:
+        with open(f, encoding="utf-8-sig") as fh:
+            version = json.load(fh).get("daiocr_version")
+        if version == CURRENT_VERSION:
+            print(f"current   {f}")
+            continue
+        migrate_file(f, dry_run=args.dry_run)
+        changed += 1
+        print(f"{'would migrate' if args.dry_run else 'migrated'}  {f}  {version} -> {CURRENT_VERSION}"
+              + ("" if args.dry_run else "  (previous version kept as .daiocr.oldN)"))
+    print(f"\n{changed}/{len(files)} {'to convert' if args.dry_run else 'converted'}")
     return 0
 
 
@@ -127,6 +151,11 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--json", action="store_true", help="print JSON records to stdout")
     s.add_argument("--delimiter", default=",", help="CSV delimiter (default ',', use ';' for Excel in some locales)")
     s.set_defaults(func=cmd_export)
+
+    s = sub.add_parser("migrate", help=f"convert older files to version {CURRENT_VERSION} (previous kept as .oldN)")
+    s.add_argument("paths", nargs="+")
+    s.add_argument("--dry-run", action="store_true", help="only list what would be converted")
+    s.set_defaults(func=cmd_migrate)
 
     s = sub.add_parser("types", help="list the document type registry")
     s.set_defaults(func=cmd_types)

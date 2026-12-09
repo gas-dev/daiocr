@@ -24,6 +24,8 @@ from .model import (
     Organization,
     Page,
     Notice,
+    Step,
+    STEP_NAMES,
 )
 from .files import (
     SUFFIX,
@@ -42,18 +44,20 @@ from .files import (
 from .registry import Registry, DocumentTypeEntry, registry
 from .validation import Issue, validate, validate_file
 from .export import to_record, export_csv
+from .migrate import CURRENT_VERSION, SUPPORTED_VERSIONS, migrate, migrate_file, UnsupportedVersionError
 from . import ai
 
-SPEC_VERSION = "0.1"
-__version__ = "0.1.0"
+SPEC_VERSION = CURRENT_VERSION
+__version__ = "0.2.0"
 
 __all__ = [
     "DaiocrFile", "DocumentType", "DocumentPart", "Identifier", "Affiliation", "Person",
-    "Organization", "Page", "Notice",
+    "Organization", "Page", "Notice", "Step", "STEP_NAMES",
     "SUFFIX", "sidecar_path", "original_path", "is_sidecar", "is_history_file", "find_sidecars",
     "history_files", "load", "load_folder", "save", "sha256_of", "make_source",
     "Registry", "DocumentTypeEntry", "registry",
     "Issue", "validate", "validate_file",
     "to_record", "export_csv", "ai",
+    "CURRENT_VERSION", "SUPPORTED_VERSIONS", "migrate", "migrate_file", "UnsupportedVersionError",
     "SPEC_VERSION", "__version__",
 ]

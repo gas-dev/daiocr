@@ -36,6 +36,17 @@ for doc in daiocr.load_folder("scans"):
 daiocr.export_csv(daiocr.load_folder("scans"), "scans.csv")
 ```
 
+Processing steps (format 0.2) — an empty result means "nothing found" only if its step is completed:
+
+```python
+if not doc.is_completed("key_entities"):
+    print("key entities not extracted yet:", doc.step("key_entities").status)
+print(doc.incomplete_steps)                    # e.g. ['key_entities', 'data']
+```
+
+Older files (0.1) are converted in memory by `load()` (`doc.original_version == "0.1"`); to convert them on disk,
+keeping the previous content as history, use `daiocr.migrate_file(path)` or `daiocr migrate <folder>`.
+
 ## Validate
 
 ```python
@@ -77,5 +88,6 @@ daiocr show scan.pdf.daiocr       # readable summary (--text for page text)
 daiocr export scans/ --csv out.csv
 daiocr types                      # document type registry
 daiocr history scan.pdf           # history files of a document
+daiocr migrate scans/ --dry-run   # convert older files to the current version (keeps .daiocr.oldN)
 daiocr prompt | daiocr tool       # AI instructions / tool definition
 ```

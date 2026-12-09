@@ -1,4 +1,4 @@
-"""Validation of .daiocr documents: JSON Schema + the rules a schema cannot express."""
+"""Validation of .daiocr documents: JSON Schema of the file's own version + rules a schema cannot express."""
 
 from __future__ import annotations
 
@@ -8,11 +8,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from .migrate import CURRENT_VERSION, NO_PROFILE_CATEGORIES, SUPPORTED_VERSIONS
 from .model import DaiocrFile
 from .registry import Registry, _resource_text, registry as bundled_registry
 
 ERROR = "error"
 WARNING = "warning"
+EMPTY_STATUSES = ("not_performed", "failed")
 
 
 @dataclass(frozen=True)
@@ -26,18 +28,20 @@ class Issue:
         return f"{self.level.upper()}{where}: {self.message}"
 
 
-@lru_cache(maxsize=1)
-def schema() -> dict:
-    """The official JSON Schema bundled with this package."""
-    return json.loads(_resource_text("daiocr-0.1.schema.json"))
+@lru_cache(maxsize=None)
+def schema(version: str = CURRENT_VERSION) -> dict:
+    """The official JSON Schema of a format version, bundled with this package."""
+    if version not in SUPPORTED_VERSIONS:
+        raise ValueError(f"no schema for daiocr {version!r}")
+    return json.loads(_resource_text(f"daiocr-{version}.schema.json"))
 
 
-def _schema_issues(data: Any) -> List[Issue]:
+def _schema_issues(data: Any, version: str) -> List[Issue]:
     try:
         import jsonschema
     except ImportError:
         return [Issue(WARNING, "", "JSON Schema check skipped: install 'daiocr[validate]' (jsonschema)")]
-    validator = jsonschema.Draft202012Validator(schema(), format_checker=jsonschema.FormatChecker())
+    validator = jsonschema.Draft202012Validator(schema(version), format_checker=jsonschema.FormatChecker())
     issues = []
     for err in sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path)):
         path = ""
@@ -73,20 +77,74 @@ def _check_type(dt: Any, path: str, reg: Registry, out: List[Issue]) -> None:
                          f"type_id {tid} is deprecated (replaced by {entry.replaced_by})"))
 
 
+def _check_steps(doc: DaiocrFile, out: List[Issue]) -> None:
+    steps = doc.steps
+    data = doc.raw
+    category = doc.category
+
+    for name, st in steps.items():
+        if st.status == "unknown" and not doc.was_migrated:
+            out.append(Issue(WARNING, f"processing.steps.{name}.status",
+                             "'unknown' is reserved for files converted from 0.1; new files must record the real status"))
+        if st.status == "failed" and not st.message:
+            out.append(Issue(WARNING, f"processing.steps.{name}.message", "a failed step should explain why"))
+
+    # ocr
+    if steps["ocr"].status in EMPTY_STATUSES:
+        if any((p.get("text") or "") != "" for p in data.get("pages") or [] if isinstance(p, dict)):
+            out.append(Issue(ERROR, "pages", "ocr step is not completed, page texts must be empty"))
+    # classification -> data
+    cls_done = steps["classification"].status in ("completed", "unknown")
+    if steps["data"].status == "completed" and not cls_done:
+        out.append(Issue(ERROR, "processing.steps.data.status", "data cannot be completed without classification"))
+    if cls_done:
+        if category in NO_PROFILE_CATEGORIES and steps["data"].status not in ("not_applicable", "unknown"):
+            out.append(Issue(ERROR, "processing.steps.data.status",
+                             f"category '{category}' has no data profile: data step must be 'not_applicable'"))
+        if category not in NO_PROFILE_CATEGORIES and steps["data"].status == "not_applicable":
+            out.append(Issue(ERROR, "processing.steps.data.status",
+                             f"category '{category}' has a data profile: data step cannot be 'not_applicable'"))
+        if category not in NO_PROFILE_CATEGORIES and steps["data"].status == "completed" and data.get("data") is None:
+            out.append(Issue(ERROR, "data", "data step is completed but data is null"))
+    # summary
+    if steps["summary"].status in EMPTY_STATUSES:
+        if any((p.get("description") or "") != "" for p in data.get("documents") or [] if isinstance(p, dict)):
+            out.append(Issue(ERROR, "documents", "summary step is not completed, descriptions must be empty"))
+    elif steps["summary"].status == "completed":
+        if not doc.summary:
+            out.append(Issue(ERROR, "summary", "summary step is completed but summary is empty"))
+        for i, p in enumerate(data.get("documents") or []):
+            if isinstance(p, dict) and not p.get("description"):
+                out.append(Issue(ERROR, f"documents[{i}].description", "required when the summary step is completed"))
+
+
 def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Registry] = None,
              sidecar_file: Optional[Union[str, Path]] = None) -> List[Issue]:
-    """Return every problem found. An empty list means the document is valid.
+    """Return every problem found. An empty list (or warnings only) means the document is valid.
 
-    Checks the JSON Schema (if ``jsonschema`` is installed) plus: pages vs ``page_count``,
-    ``type_id`` vs registry, page coverage of ``documents``, ``unreadable_fields`` paths,
-    key entity page numbers and, when the file path is known, ``source.file_name``.
+    The file is checked against the JSON Schema **of its own version** (``daiocr_version``); a file of an
+    older version also gets a warning suggesting ``daiocr migrate``. Semantic checks: pages vs ``page_count``,
+    ``type_id`` vs registry, page coverage of ``documents``, ``unreadable_fields`` paths, key entity pages,
+    processing steps (0.2+) and, when the file path is known, ``source.file_name``.
     """
-    doc = document if isinstance(document, DaiocrFile) else DaiocrFile.from_dict(document)
+    raw = document.raw if isinstance(document, DaiocrFile) else document
+    version = raw.get("daiocr_version") if isinstance(raw, dict) else None
+    issues: List[Issue] = []
+
+    if version in SUPPORTED_VERSIONS:
+        issues += _schema_issues(raw, version)
+    else:
+        issues.append(Issue(WARNING, "daiocr_version",
+                            f"version {version!r} is not known to this library (newer?); schema check skipped"))
+    if version in SUPPORTED_VERSIONS and version != CURRENT_VERSION:
+        issues.append(Issue(WARNING, "daiocr_version",
+                            f"legacy version {version}; convert with 'daiocr migrate' (current: {CURRENT_VERSION})"))
+
+    # semantic checks run on the current-version view of the file
+    doc = DaiocrFile.from_dict(raw)
     reg = registry or bundled_registry()
     data = doc.raw
-    issues = _schema_issues(data)
 
-    # pages
     page_count = doc.page_count
     pages = data.get("pages") if isinstance(data.get("pages"), list) else []
     if isinstance(page_count, int):
@@ -96,14 +154,12 @@ def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Reg
         if numbers != list(range(1, len(numbers) + 1)):
             issues.append(Issue(ERROR, "pages", "page numbers must be 1, 2, 3… in order"))
 
-    # classification
     _check_type(data.get("document_type"), "document_type", reg, issues)
     parts = data.get("documents") if isinstance(data.get("documents"), list) else []
     for i, part in enumerate(parts):
         if isinstance(part, dict):
             _check_type(part.get("document_type"), f"documents[{i}].document_type", reg, issues)
 
-    # multiple documents: every page exactly once
     if parts and isinstance(page_count, int):
         seen: Dict[int, int] = {}
         for i, part in enumerate(parts):
@@ -122,7 +178,6 @@ def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Reg
         if firsts != sorted(firsts):
             issues.append(Issue(WARNING, "documents", "documents should be ordered by their first page"))
 
-    # unreadable fields must point to existing null values
     for path in doc.unreadable_fields:
         value = doc.get(path, KeyError)
         if value is KeyError:
@@ -130,7 +185,6 @@ def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Reg
         elif value is not None:
             issues.append(Issue(ERROR, f"unreadable_fields.{path}", "field has a value; only null fields can be unreadable"))
 
-    # key entity pages
     if isinstance(page_count, int):
         ke = data.get("key_entities") or {}
         for kind in ("persons", "organizations"):
@@ -139,7 +193,9 @@ def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Reg
                 if bad:
                     issues.append(Issue(ERROR, f"key_entities.{kind}[{i}].pages", f"pages out of range: {bad}"))
 
-    # file name rule
+    if doc.version == CURRENT_VERSION:
+        _check_steps(doc, issues)
+
     if sidecar_file is not None and doc.file_name:
         expected = Path(sidecar_file).name
         if expected.endswith(".daiocr") and expected[: -len(".daiocr")] != doc.file_name:

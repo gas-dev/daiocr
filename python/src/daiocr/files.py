@@ -64,11 +64,15 @@ def find_sidecars(folder: PathLike, recursive: bool = True) -> Iterator[Path]:
 
 
 # ---------------------------------------------------------------------- reading
-def load(path: PathLike) -> DaiocrFile:
-    """Load a .daiocr file. ``path`` may be the original document or the sidecar itself."""
+def load(path: PathLike, migrate: bool = True) -> DaiocrFile:
+    """Load a .daiocr file. ``path`` may be the original document or the sidecar itself.
+
+    Files of an older version are converted in memory to the current one (the file on disk is not touched;
+    see ``DaiocrFile.original_version`` and ``daiocr.migrate_file``).
+    """
     sc = sidecar_path(path)
     with open(sc, encoding="utf-8-sig") as f:
-        return DaiocrFile.from_dict(json.load(f), path=sc)
+        return DaiocrFile.from_dict(json.load(f), path=sc, migrate=migrate)
 
 
 def load_folder(folder: PathLike, recursive: bool = True) -> Iterator[DaiocrFile]:

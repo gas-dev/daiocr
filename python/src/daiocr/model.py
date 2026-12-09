@@ -138,6 +138,30 @@ class Organization:
         return next((i.value for i in self.identifiers if i.scheme == scheme), None)
 
 
+STEP_NAMES = ("ocr", "classification", "summary", "key_entities", "data")
+
+
+@dataclass(frozen=True)
+class Step:
+    """Status of one processing step (SPEC §5.2.1)."""
+
+    name: str
+    status: str
+    engine: Optional[Dict[str, Any]] = None
+    completed_at: Optional[str] = None
+    fallback_from: Optional[Dict[str, Any]] = None
+    message: Optional[str] = None
+
+    @property
+    def is_completed(self) -> bool:
+        """True only for ``completed``: then empty results really mean "nothing found"."""
+        return self.status == "completed"
+
+    @property
+    def engine_name(self) -> Optional[str]:
+        return (self.engine or {}).get("name")
+
+
 @dataclass(frozen=True)
 class Page:
     number: int
@@ -167,13 +191,27 @@ class DaiocrFile:
 
     raw: Dict[str, Any]
     path: Optional[Path] = None
+    original_version: Optional[str] = None
+    """Version found on disk, if the file was converted in memory when loaded (e.g. ``"0.1"``)."""
 
     # ------------------------------------------------------------------ construction
     @classmethod
-    def from_dict(cls, data: Dict[str, Any], path: Optional[Path] = None) -> "DaiocrFile":
+    def from_dict(cls, data: Dict[str, Any], path: Optional[Path] = None, migrate: bool = True) -> "DaiocrFile":
+        """Wrap a parsed document. Older versions are converted in memory to the current one
+        (``original_version`` keeps the version found); pass ``migrate=False`` to keep them as they are."""
         if not isinstance(data, dict):
             raise TypeError("a .daiocr document must be a JSON object")
-        return cls(raw=data, path=Path(path) if path else None)
+        original = None
+        if migrate:
+            from .migrate import CURRENT_VERSION, SUPPORTED_VERSIONS, migrate as _migrate
+            version = data.get("daiocr_version")
+            if version != CURRENT_VERSION and version in SUPPORTED_VERSIONS:
+                original, data = version, _migrate(data)
+        return cls(raw=data, path=Path(path) if path else None, original_version=original)
+
+    @property
+    def was_migrated(self) -> bool:
+        return self.original_version is not None
 
     # ------------------------------------------------------------------ common blocks
     @property
@@ -203,6 +241,30 @@ class DaiocrFile:
     @property
     def revision(self) -> Optional[int]:
         return self.processing.get("revision")
+
+    @property
+    def steps(self) -> Dict[str, Step]:
+        """Processing steps by name (SPEC §5.2.1). Missing steps are reported as ``unknown``."""
+        raw = self.processing.get("steps") or {}
+        out = {}
+        for name in STEP_NAMES:
+            s = raw.get(name) or {}
+            out[name] = Step(name=name, status=s.get("status", "unknown"), engine=s.get("engine"),
+                             completed_at=s.get("completed_at"), fallback_from=s.get("fallback_from"),
+                             message=s.get("message"))
+        return out
+
+    def step(self, name: str) -> Step:
+        return self.steps[name]
+
+    def is_completed(self, step: str) -> bool:
+        """True if ``step`` was completed, i.e. its empty results mean "nothing found"."""
+        return self.step(step).is_completed
+
+    @property
+    def incomplete_steps(self) -> List[str]:
+        """Steps that are neither completed nor not applicable."""
+        return [n for n, s in self.steps.items() if s.status not in ("completed", "not_applicable")]
 
     @property
     def generated_language(self) -> Optional[str]:

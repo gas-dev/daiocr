@@ -26,6 +26,8 @@ RECORD_FIELDS: List[str] = [
     "company_registry_number", "company_euid", "company_lei", "company_city", "company_country",
     # reliability
     "unreadable_fields_count", "warning_codes",
+    # processing (0.2+)
+    "daiocr_version", "incomplete_steps",
 ]
 
 
@@ -57,6 +59,8 @@ def to_record(doc: DaiocrFile) -> Dict[str, Any]:
         organizations=SEP.join(o.name for o in doc.organizations),
         unreadable_fields_count=len(doc.unreadable_fields),
         warning_codes=SEP.join(sorted({w.code for w in doc.warnings if w.code})),
+        daiocr_version=doc.original_version or doc.version,
+        incomplete_steps=SEP.join(doc.incomplete_steps),
     )
     if doc.is_identity_document:
         d, h = doc.get("data.document", {}) or {}, doc.get("data.holder", {}) or {}

@@ -10,6 +10,10 @@
 
 </div>
 
+> **Stato: beta (formato 0.2).** Il formato è utilizzabile e ogni modifica include una migrazione automatica, ma può
+> ancora evolvere; la prima versione stabile sarà indicata esplicitamente come *stable*.
+> **Le nuove implementazioni devono usare sempre l'ultima versione** — vedi [VERSIONING.md](VERSIONING.md) (in inglese).
+
 ---
 
 Ogni organizzazione conserva migliaia di PDF e foto: carte d'identità, passaporti, visure camerali, contratti, lettere.

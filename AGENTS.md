@@ -4,6 +4,9 @@ This repository defines **`.daiocr`**, an open JSON sidecar format that describe
 (classification, summary, key persons and organizations, structured data, page text).
 If you are an AI agent, this is where you start.
 
+> Format version **0.2 (beta)**. New implementations must write the **latest version** and should read all
+> published versions; see [VERSIONING.md](VERSIONING.md).
+
 ## If you must WRITE a `.daiocr` file
 
 1. Read [ai/INSTRUCTIONS.md](ai/INSTRUCTIONS.md) — the complete, step-by-step procedure. Follow it literally.
@@ -20,6 +23,9 @@ the Python and .NET writers do this for you.
 ## If you must READ `.daiocr` files
 
 - Only `<original>.daiocr` is valid; ignore `*.daiocr.old*` (history).
+- Check `daiocr_version` and validate against `schema/daiocr-<version>.schema.json`; older files can be converted
+  (`daiocr migrate`, or automatically in memory by the connectors).
+- Check `processing.steps`: an empty result means "nothing found" **only** if its step is `completed`.
 - `document_type.type_id` tells you the type in one number; an unknown ID is not an error — use `category` / `subtype`.
 - `key_entities` is always present, for every type: use it to find who and what a document is about.
 - `data` is `null` for `other`, `unknown` and `multiple_documents`.
@@ -32,6 +38,8 @@ the Python and .NET writers do this for you.
 - **Never add real personal data.** Examples use placeholder names and deliberately invalid identifiers
   (see [examples/README.md](examples/README.md)).
 - The registry only grows: never delete, reuse or renumber a `type_id` (see [registry/README.md](registry/README.md)).
+- Published schemas (`schema/daiocr-X.Y.schema.json`) are frozen; a format change means a new version with a
+  compatibility analysis in [docs/compatibility/](docs/compatibility/) and a migration (see [VERSIONING.md](VERSIONING.md)).
 - Run the checks before proposing a change:
   ```
   pip install -e "python[validate,dev]"

@@ -69,7 +69,8 @@
             "minimum": 0,
             "maximum": 1
           }
-        }
+        },
+        "additionalProperties": false
       },
       "documents": {
         "type": "array",
@@ -97,7 +98,8 @@
               "$ref": "#/$defs/key_organization"
             }
           }
-        }
+        },
+        "additionalProperties": false
       },
       "data": {},
       "pages": {
@@ -107,7 +109,9 @@
           "type": "object",
           "required": [
             "number",
-            "text"
+            "text",
+            "confidence",
+            "language"
           ],
           "properties": {
             "number": {
@@ -135,7 +139,8 @@
                 }
               ]
             }
-          }
+          },
+          "additionalProperties": false
         }
       },
       "unreadable_fields": {
@@ -154,32 +159,28 @@
       "warnings": {
         "type": "array",
         "items": {
-          "oneOf": [
-            {
+          "type": "object",
+          "required": [
+            "code",
+            "message",
+            "field"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z][A-Z0-9_]*$"
+            },
+            "message": {
               "type": "string"
             },
-            {
-              "type": "object",
-              "required": [
-                "code",
-                "message"
-              ],
-              "properties": {
-                "code": {
-                  "type": "string"
-                },
-                "message": {
-                  "type": "string"
-                },
-                "field": {
-                  "type": [
-                    "string",
-                    "null"
-                  ]
-                }
-              }
+            "field": {
+              "type": [
+                "string",
+                "null"
+              ]
             }
-          ]
+          },
+          "additionalProperties": false
         }
       }
     },
@@ -216,7 +217,14 @@
               }
             },
             "data": {
-              "$ref": "#/$defs/identity_data"
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/identity_data"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }
@@ -251,7 +259,14 @@
               }
             },
             "data": {
-              "$ref": "#/$defs/company_data"
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/company_data"
+                },
+                {
+                  "type": "null"
+                }
+              ]
             }
           }
         }
@@ -357,9 +372,221 @@
             }
           }
         }
+      },
+      {
+        "if": {
+          "properties": {
+            "processing": {
+              "properties": {
+                "steps": {
+                  "properties": {
+                    "key_entities": {
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "not_performed",
+                            "failed",
+                            "not_applicable"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "key_entities": {
+              "properties": {
+                "persons": {
+                  "maxItems": 0
+                },
+                "organizations": {
+                  "maxItems": 0
+                }
+              }
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "processing": {
+              "properties": {
+                "steps": {
+                  "properties": {
+                    "summary": {
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "not_performed",
+                            "failed",
+                            "not_applicable"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "summary": {
+              "const": ""
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "processing": {
+              "properties": {
+                "steps": {
+                  "properties": {
+                    "data": {
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "not_performed",
+                            "failed",
+                            "not_applicable"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "data": {
+              "type": "null"
+            }
+          }
+        }
+      },
+      {
+        "if": {
+          "properties": {
+            "processing": {
+              "properties": {
+                "steps": {
+                  "properties": {
+                    "classification": {
+                      "properties": {
+                        "status": {
+                          "enum": [
+                            "not_performed",
+                            "failed",
+                            "not_applicable"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "then": {
+          "properties": {
+            "document_type": {
+              "properties": {
+                "type_id": {
+                  "const": 0
+                },
+                "category": {
+                  "const": "unknown"
+                }
+              }
+            },
+            "documents": {
+              "maxItems": 0
+            }
+          }
+        }
       }
     ],
     "$defs": {
+      "step": {
+        "type": "object",
+        "required": [
+          "status",
+          "engine",
+          "completed_at",
+          "fallback_from",
+          "message"
+        ],
+        "properties": {
+          "status": {
+            "enum": [
+              "completed",
+              "not_performed",
+              "failed",
+              "not_applicable",
+              "unknown"
+            ]
+          },
+          "engine": {
+            "$ref": "#/$defs/software_or_null"
+          },
+          "completed_at": {
+            "oneOf": [
+              {
+                "$ref": "#/$defs/datetime"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fallback_from": {
+            "$ref": "#/$defs/software_or_null"
+          },
+          "message": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "completed"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "completed_at": {
+                  "type": "null"
+                }
+              }
+            }
+          }
+        ],
+        "additionalProperties": false
+      },
+      "datetime": {
+        "type": "string",
+        "format": "date-time",
+        "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$"
+      },
       "part_document_type": {
         "type": "object",
         "required": [
@@ -404,7 +631,8 @@
             "minimum": 0,
             "maximum": 1
           }
-        }
+        },
+        "additionalProperties": false
       },
       "document_part": {
         "type": "object",
@@ -426,14 +654,14 @@
           },
           "description": {
             "type": "string",
-            "minLength": 1,
             "maxLength": 300,
             "description": "Generated description of this document (language = generated_language)"
           },
           "document_type": {
             "$ref": "#/$defs/part_document_type"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "country": {
         "type": "string",
@@ -469,7 +697,8 @@
               "null"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "partial_date": {
         "type": [
@@ -511,7 +740,8 @@
               "null"
             ]
           }
-        }
+        },
+        "additionalProperties": false
       },
       "address": {
         "type": [
@@ -567,7 +797,8 @@
           "country": {
             "$ref": "#/$defs/country_or_null"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "role": {
         "enum": [
@@ -677,7 +908,8 @@
                     }
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             }
           },
           "context": {
@@ -687,7 +919,8 @@
             ],
             "maxLength": 200
           }
-        }
+        },
+        "additionalProperties": false
       },
       "key_organization": {
         "type": "object",
@@ -733,7 +966,8 @@
             ],
             "maxLength": 200
           }
-        }
+        },
+        "additionalProperties": false
       },
       "identity_data": {
         "type": "object",
@@ -811,7 +1045,9 @@
                 "items": {
                   "type": "object",
                   "required": [
-                    "category"
+                    "category",
+                    "issue_date",
+                    "expiry_date"
                   ],
                   "properties": {
                     "category": {
@@ -823,10 +1059,12 @@
                     "expiry_date": {
                       "$ref": "#/$defs/partial_date"
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               }
-            }
+            },
+            "additionalProperties": false
           },
           "holder": {
             "type": "object",
@@ -917,12 +1155,14 @@
                   "$ref": "#/$defs/country"
                 }
               }
-            }
+            },
+            "additionalProperties": false
           },
           "additional_fields": {
             "type": "object"
           }
-        }
+        },
+        "additionalProperties": false
       },
       "company_data": {
         "type": "object",
@@ -1005,7 +1245,8 @@
                     "address": {
                       "$ref": "#/$defs/address"
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               },
               "activity_description": {
@@ -1022,7 +1263,8 @@
                   "type": "object",
                   "required": [
                     "system",
-                    "code"
+                    "code",
+                    "description"
                   ],
                   "properties": {
                     "system": {
@@ -1037,7 +1279,8 @@
                         "null"
                       ]
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 }
               },
               "identifiers": {
@@ -1071,7 +1314,13 @@
                     ],
                     "pattern": "^[A-Z]{3}$"
                   }
-                }
+                },
+                "required": [
+                  "amount",
+                  "paid_in",
+                  "currency"
+                ],
+                "additionalProperties": false
               },
               "contacts": {
                 "type": "object",
@@ -1100,9 +1349,17 @@
                       "null"
                     ]
                   }
-                }
+                },
+                "required": [
+                  "email",
+                  "certified_email",
+                  "phone",
+                  "website"
+                ],
+                "additionalProperties": false
               }
-            }
+            },
+            "additionalProperties": false
           },
           "registry": {
             "type": "object",
@@ -1131,7 +1388,8 @@
                   "null"
                 ]
               }
-            }
+            },
+            "additionalProperties": false
           },
           "officers": {
             "type": "array",
@@ -1147,7 +1405,9 @@
                 "person": {
                   "type": "object",
                   "required": [
-                    "full_name"
+                    "full_name",
+                    "birth_date",
+                    "identifiers"
                   ],
                   "properties": {
                     "full_name": {
@@ -1162,7 +1422,8 @@
                         "$ref": "#/$defs/identifier"
                       }
                     }
-                  }
+                  },
+                  "additionalProperties": false
                 },
                 "roles": {
                   "type": "array",
@@ -1179,7 +1440,8 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             }
           },
           "shareholders": {
@@ -1223,14 +1485,17 @@
                     "null"
                   ]
                 }
-              }
+              },
+              "additionalProperties": false
             }
           },
           "additional_fields": {
             "type": "object"
           }
-        }
+        },
+        "additionalProperties": false
       }
-    }
+    },
+    "additionalProperties": false
   }
 }

@@ -1,0 +1,103 @@
+{
+  "daiocr_version": "0.2",
+  "source": {
+    "file_name": "partial_analysis_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 482113,
+    "sha256": "7fd9b723836892d2df753fdf797b87548145410372b75a48d83f05e077d41753",
+    "page_count": 2
+  },
+  "processing": {
+    "generated_at": "2026-12-09T09:00:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "steps": {
+      "ocr": {
+        "status": "completed",
+        "engine": {
+          "name": "example-ocr",
+          "version": "1.0"
+        },
+        "completed_at": "2026-12-09T09:00:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "classification": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-09T09:00:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "summary": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-09T09:00:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "key_entities": {
+        "status": "not_performed",
+        "engine": null,
+        "completed_at": null,
+        "fallback_from": null,
+        "message": null
+      },
+      "data": {
+        "status": "failed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Extraction service unavailable; to be retried"
+      }
+    },
+    "detected_languages": [
+      "it",
+      "en"
+    ]
+  },
+  "generated_language": "it",
+  "summary": "Carta d'identità elettronica italiana di Mario Rossi (dati fittizi), nato a Milano il 12/03/1980, residente a Milano, emessa dal Comune di Milano il 15/03/2021 e valida fino al 12/03/2031.",
+  "document_type": {
+    "type_id": 1002,
+    "category": "identity_document",
+    "subtype": "identity_card",
+    "label": "Carta di identità elettronica",
+    "country": "IT",
+    "confidence": 0.97
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [],
+    "organizations": []
+  },
+  "data": null,
+  "pages": [
+    {
+      "number": 1,
+      "text": "REPUBBLICA ITALIANA\nCARTA DI IDENTITÀ / IDENTITY CARD\nCOMUNE DI MILANO\nCOGNOME / SURNAME\nROSSI\nNOME / NAME\nMARIO\nLUOGO E DATA DI NASCITA\nMILANO (MI) 12.03.1980\nSESSO M  STATURA 178  CITTADINANZA ITA\nEMISSIONE 15.03.2021  SCADENZA 12.03.2031\nCA00000AA",
+      "confidence": 0.98,
+      "language": "it"
+    },
+    {
+      "number": 2,
+      "text": "CODICE FISCALE / FISCAL CODE\nRSSMRA00A00Z000X\nINDIRIZZO DI RESIDENZA / RESIDENCE\nVIA ESEMPIO 1 MILANO (MI)",
+      "confidence": 0.95,
+      "language": "it"
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": []
+}

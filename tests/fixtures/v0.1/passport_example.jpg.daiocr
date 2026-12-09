@@ -1,0 +1,105 @@
+{
+  "daiocr_version": "0.1",
+  "source": {
+    "file_name": "passport_example.jpg",
+    "mime_type": "image/jpeg",
+    "size_bytes": 913402,
+    "sha256": "e5eec1f20c643ee987285c1daa6d765ccfcaeee990cec94f8aa45e5716752121",
+    "page_count": 1
+  },
+  "processing": {
+    "generated_at": "2026-12-08T09:30:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "ocr_engine": {
+      "name": "example-ocr",
+      "version": "1.0"
+    },
+    "ai_engine": {
+      "name": "example-llm",
+      "version": "2026-11"
+    },
+    "detected_languages": [
+      "de",
+      "en",
+      "fr"
+    ]
+  },
+  "generated_language": "en",
+  "summary": "German passport of Erika Mustermann (specimen data), born 1964-08-12 in Berlin, issued 2024-01-10 by the city of Cologne, valid until 2034-01-09.",
+  "document_type": {
+    "type_id": 1001,
+    "category": "identity_document",
+    "subtype": "passport",
+    "label": "Reisepass / Passport / Passeport",
+    "country": "DE",
+    "confidence": 0.98
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Erika Mustermann",
+        "given_names": "Erika",
+        "surname": "Mustermann",
+        "birth_date": "1964-08-12",
+        "roles": [
+          "holder"
+        ],
+        "affiliations": [],
+        "identifiers": [],
+        "context": null,
+        "is_primary": true,
+        "pages": [
+          1
+        ]
+      }
+    ],
+    "organizations": []
+  },
+  "data": {
+    "document": {
+      "type": "passport",
+      "number": "C00000000",
+      "issuing_country": "DE",
+      "issuing_authority": "Stadt Köln",
+      "place_of_issue": null,
+      "issue_date": "2024-01-10",
+      "expiry_date": "2034-01-09",
+      "is_expired": false,
+      "mrz": "P<D<<MUSTERMANN<<ERIKA<<<<<<<<<<<<<<<<<<<<<<\nC000000000D<<6408125F3401093<<<<<<<<<<<<<<<0",
+      "driving_categories": []
+    },
+    "holder": {
+      "surname": "Mustermann",
+      "given_names": "Erika",
+      "full_name": "Erika Mustermann",
+      "sex": "F",
+      "birth_date": "1964-08-12",
+      "birth_place": "Berlin",
+      "birth_country": "DE",
+      "nationalities": [
+        "DE"
+      ],
+      "address": null,
+      "identifiers": [],
+      "height_cm": 160,
+      "eye_color": "brown",
+      "marital_status": null
+    },
+    "additional_fields": {}
+  },
+  "pages": [
+    {
+      "number": 1,
+      "text": "BUNDESREPUBLIK DEUTSCHLAND\nREISEPASS / PASSPORT / PASSEPORT\nTyp P  Kode D  Pass-Nr. C00000000\nName MUSTERMANN\nVornamen ERIKA\nGeburtstag 12.08.1964  Geburtsort BERLIN\nGeschlecht F  Größe 160 cm  Augenfarbe BRAUN\nAusstellungsdatum 10.01.2024  Gültig bis 09.01.2034\nBehörde STADT KÖLN\nP<D<<MUSTERMANN<<ERIKA<<<<<<<<<<<<<<<<<<<<<<\nC000000000D<<6408125F3401093<<<<<<<<<<<<<<<0",
+      "confidence": 0.97,
+      "language": "de"
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": []
+}

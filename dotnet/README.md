@@ -72,12 +72,13 @@ DaiocrFiles.Save(doc, @"C:\scans\scan.pdf", maxHistory: 10);
 
 | Type | Purpose |
 |---|---|
-| `DaiocrDocument` | The file: `Source`, `Processing`, `DocumentType`, `Documents`, `KeyEntities`, `Data`, `Pages`, `UnreadableFields`, `Warnings`; helpers `Identity`, `Company`, `Get(path)`, `Status(path)`, `PageText(n)`, `FullText` |
+| `DaiocrDocument` | The file: `Source`, `Processing`, `DocumentType`, `Documents`, `KeyEntities`, `Data`, `Pages`, `UnreadableFields`, `Warnings`; helpers `Identity`, `Company`, `Get(path)`, `Status(path)`, `PageText(n)`, `FullText`, `Step(name)`, `IsCompleted(step)`, `IncompleteSteps` |
 | `DaiocrFiles` | `Load`, `LoadFolder`, `FindSidecars`, `HistoryFiles`, `Save`, `MakeSource`, `SidecarPath`, `OriginalPath` |
-| `DaiocrValidator` | Spec rules: structure, pages, registry, multiple documents, unreadable fields, file name |
+| `DaiocrValidator` | Spec rules: structure, pages, registry, multiple documents, unreadable fields, processing steps, file name |
+| `DaiocrMigration` | `CurrentVersion`, `SupportedVersions`, `Migrate(JsonObject)`, `MigrateFile(path)` — 0.1 files are also converted automatically by `Load` (`doc.OriginalVersion`) |
 | `DocumentTypeRegistry` | `Default` (bundled), `Get(id)`, `Lookup(category, subtype)`, `TypeIdFor` |
 | `DaiocrRecord` | `From(doc)` flat row, `ExportCsv` |
-| `DaiocrJson` | `Options`, `Parse`, `Serialize`, `SchemaJson` (official JSON Schema) |
+| `DaiocrJson` | `Options`, `Parse`, `Serialize`, `SchemaJson` (current schema), `SchemaFor(version)` |
 
 `DaiocrValidator` checks the rules that matter in practice; for exhaustive JSON Schema validation pass
-`DaiocrJson.SchemaJson` to any JSON Schema 2020-12 validator, or use the Python CLI (`daiocr validate`).
+`DaiocrJson.SchemaFor(doc.OriginalVersion ?? doc.DaiocrVersion)` to any JSON Schema 2020-12 validator, or use the Python CLI (`daiocr validate`).

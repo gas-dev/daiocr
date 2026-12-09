@@ -1,0 +1,133 @@
+{
+  "daiocr_version": "0.1",
+  "source": {
+    "file_name": "id_card_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 482113,
+    "sha256": "3f2a9c1d7e5b4a6f8c0d2e1b3a5c7e9f0a2b4c6d8e0f1a3b5c7d9e1f2a4b6c8d",
+    "page_count": 2
+  },
+  "processing": {
+    "generated_at": "2026-12-08T10:15:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "ocr_engine": {
+      "name": "example-ocr",
+      "version": "1.0"
+    },
+    "ai_engine": {
+      "name": "example-llm",
+      "version": "2026-11"
+    },
+    "detected_languages": [
+      "it",
+      "en"
+    ]
+  },
+  "generated_language": "it",
+  "summary": "Carta d'identità elettronica italiana di Mario Rossi (dati fittizi), nato a Milano il 12/03/1980, residente a Milano, emessa dal Comune di Milano il 15/03/2021 e valida fino al 12/03/2031.",
+  "document_type": {
+    "type_id": 1002,
+    "category": "identity_document",
+    "subtype": "identity_card",
+    "label": "Carta di identità elettronica",
+    "country": "IT",
+    "confidence": 0.97
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Mario Rossi",
+        "given_names": "Mario",
+        "surname": "Rossi",
+        "birth_date": "1980-03-12",
+        "roles": [
+          "holder"
+        ],
+        "affiliations": [],
+        "identifiers": [
+          {
+            "scheme": "TIN",
+            "country": "IT",
+            "value": "RSSMRA00A00Z000X",
+            "local_name": "Codice fiscale"
+          }
+        ],
+        "context": null,
+        "is_primary": true,
+        "pages": [
+          1,
+          2
+        ]
+      }
+    ],
+    "organizations": []
+  },
+  "data": {
+    "document": {
+      "type": "identity_card",
+      "number": "CA00000AA",
+      "issuing_country": "IT",
+      "issuing_authority": "Comune di Milano",
+      "place_of_issue": "Milano",
+      "issue_date": "2021-03-15",
+      "expiry_date": "2031-03-12",
+      "is_expired": false,
+      "mrz": null,
+      "driving_categories": []
+    },
+    "holder": {
+      "surname": "Rossi",
+      "given_names": "Mario",
+      "full_name": "Mario Rossi",
+      "sex": "M",
+      "birth_date": "1980-03-12",
+      "birth_place": "Milano",
+      "birth_country": "IT",
+      "nationalities": [
+        "IT"
+      ],
+      "address": {
+        "full": "Via Esempio 1, 20100 Milano (MI)",
+        "street": "Via Esempio",
+        "house_number": "1",
+        "postal_code": "20100",
+        "city": "Milano",
+        "region": "MI",
+        "country": "IT"
+      },
+      "identifiers": [
+        {
+          "scheme": "TIN",
+          "country": "IT",
+          "value": "RSSMRA00A00Z000X",
+          "local_name": "Codice fiscale"
+        }
+      ],
+      "height_cm": 178,
+      "eye_color": null,
+      "marital_status": null
+    },
+    "additional_fields": {}
+  },
+  "pages": [
+    {
+      "number": 1,
+      "text": "REPUBBLICA ITALIANA\nCARTA DI IDENTITÀ / IDENTITY CARD\nCOMUNE DI MILANO\nCOGNOME / SURNAME\nROSSI\nNOME / NAME\nMARIO\nLUOGO E DATA DI NASCITA\nMILANO (MI) 12.03.1980\nSESSO M  STATURA 178  CITTADINANZA ITA\nEMISSIONE 15.03.2021  SCADENZA 12.03.2031\nCA00000AA",
+      "confidence": 0.98,
+      "language": "it"
+    },
+    {
+      "number": 2,
+      "text": "CODICE FISCALE / FISCAL CODE\nRSSMRA00A00Z000X\nINDIRIZZO DI RESIDENZA / RESIDENCE\nVIA ESEMPIO 1 MILANO (MI)",
+      "confidence": 0.95,
+      "language": "it"
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": []
+}

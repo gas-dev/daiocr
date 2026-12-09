@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <RootNamespace>Duevio.Daiocr</RootNamespace>
     <AssemblyName>Duevio.Daiocr</AssemblyName>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <PackageId>Duevio.Daiocr</PackageId>
     <Authors>Duevio AI Department</Authors>
     <Description>Read, validate and write .daiocr files (Duevio AI OCR sidecar format).</Description>

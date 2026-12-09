@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "daiocr"
-version = "0.1.0"
+version = "0.2.0"
 description = "Read, validate and write .daiocr files (Duevio AI OCR sidecar format)"
 readme = "README.md"
 requires-python = ">=3.9"

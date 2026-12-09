@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.1",
+  "daiocr_version": "0.2",
   "source": {
     "file_name": "newspaper_article_example.pdf",
     "mime_type": "application/pdf",
@@ -14,13 +14,54 @@
       "name": "duevio-ai-ocr",
       "version": "0.1.0"
     },
-    "ocr_engine": {
-      "name": "example-ocr",
-      "version": "1.0"
-    },
-    "ai_engine": {
-      "name": "example-llm",
-      "version": "2026-11"
+    "steps": {
+      "ocr": {
+        "status": "completed",
+        "engine": {
+          "name": "example-ocr",
+          "version": "1.0"
+        },
+        "completed_at": "2026-12-08T10:05:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "classification": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-08T10:05:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "summary": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-08T10:05:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "key_entities": {
+        "status": "completed",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": "2026-12-08T10:05:00+01:00",
+        "fallback_from": null,
+        "message": null
+      },
+      "data": {
+        "status": "not_applicable",
+        "engine": null,
+        "completed_at": null,
+        "fallback_from": null,
+        "message": null
+      }
     },
     "detected_languages": [
       "it"

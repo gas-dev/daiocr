@@ -1,0 +1,266 @@
+{
+  "daiocr_version": "0.1",
+  "source": {
+    "file_name": "registry_extract_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 1250331,
+    "sha256": "a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90",
+    "page_count": 3
+  },
+  "processing": {
+    "generated_at": "2026-12-08T10:20:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "ocr_engine": null,
+    "ai_engine": null,
+    "detected_languages": [
+      "it"
+    ]
+  },
+  "generated_language": "it",
+  "summary": "Visura ordinaria di Esempio Software S.r.l. (dati fittizi), Milano, attiva dal 2015: sviluppo software. Amministratore unico Mario Rossi; soci Mario Rossi (60%) e Beta Holding S.p.A. (40%). Capitale 10.000 EUR.",
+  "document_type": {
+    "type_id": 2001,
+    "category": "company_registry_extract",
+    "subtype": "registry_extract",
+    "label": "Visura ordinaria società di capitale",
+    "country": "IT",
+    "confidence": 0.95
+  },
+  "documents": [],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Mario Rossi",
+        "given_names": "Mario",
+        "surname": "Rossi",
+        "birth_date": "1980-03-12",
+        "roles": [
+          "sole_director",
+          "legal_representative",
+          "shareholder"
+        ],
+        "affiliations": [
+          {
+            "organization": "Esempio Software S.r.l.",
+            "role": "sole_director"
+          }
+        ],
+        "identifiers": [
+          {
+            "scheme": "TIN",
+            "country": "IT",
+            "value": "RSSMRA00A00Z000X",
+            "local_name": "Codice fiscale"
+          }
+        ],
+        "context": null,
+        "is_primary": false,
+        "pages": [
+          1,
+          2,
+          3
+        ]
+      }
+    ],
+    "organizations": [
+      {
+        "name": "Esempio Software S.r.l.",
+        "roles": [
+          "subject"
+        ],
+        "identifiers": [
+          {
+            "scheme": "VAT",
+            "country": "IT",
+            "value": "IT00000000000",
+            "local_name": "Partita IVA"
+          },
+          {
+            "scheme": "COMPANY_REGISTRY_NUMBER",
+            "country": "IT",
+            "value": "MI-0000000",
+            "local_name": "Numero REA"
+          }
+        ],
+        "context": null,
+        "is_primary": true,
+        "pages": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "name": "Beta Holding S.p.A.",
+        "roles": [
+          "shareholder"
+        ],
+        "identifiers": [
+          {
+            "scheme": "TIN",
+            "country": "IT",
+            "value": "11111111111",
+            "local_name": "Codice fiscale"
+          }
+        ],
+        "context": null,
+        "is_primary": false,
+        "pages": [
+          3
+        ]
+      }
+    ]
+  },
+  "data": {
+    "company": {
+      "name": "Esempio Software S.r.l.",
+      "legal_form": "Società a responsabilità limitata",
+      "legal_form_code": "SRL",
+      "status": "active",
+      "incorporation_date": "2015-06-01",
+      "registered_office": {
+        "full": "Via Esempio 10, 20100 Milano (MI)",
+        "street": "Via Esempio",
+        "house_number": "10",
+        "postal_code": "20100",
+        "city": "Milano",
+        "region": "MI",
+        "country": "IT"
+      },
+      "headquarters": null,
+      "other_offices": [],
+      "activity_description": "Produzione, sviluppo e commercializzazione di software gestionale; consulenza informatica e servizi di hosting per imprese.",
+      "activity_codes": [
+        {
+          "system": "ATECO",
+          "code": "62.01",
+          "description": "Produzione di software non connesso all'edizione"
+        }
+      ],
+      "identifiers": [
+        {
+          "scheme": "VAT",
+          "country": "IT",
+          "value": "IT00000000000",
+          "local_name": "Partita IVA"
+        },
+        {
+          "scheme": "TIN",
+          "country": "IT",
+          "value": "00000000000",
+          "local_name": "Codice fiscale"
+        },
+        {
+          "scheme": "COMPANY_REGISTRY_NUMBER",
+          "country": "IT",
+          "value": "MI-0000000",
+          "local_name": "Numero REA"
+        }
+      ],
+      "share_capital": {
+        "amount": 10000.0,
+        "paid_in": 10000.0,
+        "currency": "EUR"
+      },
+      "contacts": {
+        "email": null,
+        "certified_email": "esempio@pec.example",
+        "phone": null,
+        "website": null
+      }
+    },
+    "registry": {
+      "name": "Registro delle Imprese di Milano Monza Brianza Lodi",
+      "country": "IT",
+      "extract_date": "2026-11-30",
+      "document_number": null
+    },
+    "officers": [
+      {
+        "person": {
+          "full_name": "Mario Rossi",
+          "birth_date": "1980-03-12",
+          "identifiers": [
+            {
+              "scheme": "TIN",
+              "country": "IT",
+              "value": "RSSMRA00A00Z000X",
+              "local_name": "Codice fiscale"
+            }
+          ]
+        },
+        "roles": [
+          "sole_director",
+          "legal_representative"
+        ],
+        "appointment_date": "2015-06-01",
+        "term_end": "fino a revoca"
+      }
+    ],
+    "shareholders": [
+      {
+        "type": "person",
+        "name": "Mario Rossi",
+        "identifiers": [
+          {
+            "scheme": "TIN",
+            "country": "IT",
+            "value": "RSSMRA00A00Z000X",
+            "local_name": "Codice fiscale"
+          }
+        ],
+        "share_percentage": 60.0,
+        "share_value": 6000.0
+      },
+      {
+        "type": "organization",
+        "name": "Beta Holding S.p.A.",
+        "identifiers": [
+          {
+            "scheme": "TIN",
+            "country": "IT",
+            "value": "11111111111",
+            "local_name": "Codice fiscale"
+          }
+        ],
+        "share_percentage": 40.0,
+        "share_value": 4000.0
+      }
+    ],
+    "additional_fields": {}
+  },
+  "pages": [
+    {
+      "number": 1,
+      "text": "VISURA ORDINARIA SOCIETÀ DI CAPITALE\nESEMPIO SOFTWARE S.R.L.\nSede legale: MILANO (MI) VIA ESEMPIO 10 CAP 20100\nCodice fiscale e n. iscr. al Registro Imprese 00000000000\nPartita IVA 00000000000\nNumero REA MI-0000000\nForma giuridica: società a responsabilità limitata\nData atto di costituzione 01/06/2015\nCapitale sociale 10.000,00 EUR",
+      "confidence": 0.97,
+      "language": "it"
+    },
+    {
+      "number": 2,
+      "text": "Attività\nCodice ATECO 62.01 - Produzione di software non connesso all'edizione\nOggetto sociale: produzione, sviluppo e commercializzazione di software...\nAmministratore unico: ROSSI MARIO nato a MILANO il 12/03/1980 C.F. RSSMRA00A00Z000X\nRappresentante dell'impresa, durata: fino a revoca",
+      "confidence": 0.96,
+      "language": "it"
+    },
+    {
+      "number": 3,
+      "text": "Soci e titolari di diritti su azioni e quote\nROSSI MARIO - quota nominale 6.000,00 EUR (60%)\nBETA HOLDING S.P.A. C.F. 11111111111 - quota nominale 4.000,00 EUR (40%)",
+      "confidence": 0.94,
+      "language": "it"
+    }
+  ],
+  "unreadable_fields": {
+    "data.registry.document_number": "probably_illegible"
+  },
+  "warnings": [
+    {
+      "code": "PROBABLY_ILLEGIBLE",
+      "field": "data.registry.document_number",
+      "message": "Extract reference number not found: probably cropped out of the scan."
+    }
+  ]
+}

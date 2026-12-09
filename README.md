@@ -7,15 +7,19 @@
 **`.daiocr`** · Duevio AI OCR sidecar format · by the **Duevio AI Department**
 
 [![CI](https://github.com/gas-dev/daiocr/actions/workflows/ci.yml/badge.svg)](https://github.com/gas-dev/daiocr/actions/workflows/ci.yml)
-[![Spec](https://img.shields.io/badge/spec-v0.1%20draft-blue)](SPEC.md)
-[![Registry](https://img.shields.io/badge/document%20types-registry%20v1-purple)](registry/)
+[![Spec](https://img.shields.io/badge/spec-v0.2%20beta-orange)](SPEC.md)
+[![Registry](https://img.shields.io/badge/document%20types-registry%20v2-purple)](registry/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Python](https://img.shields.io/badge/connector-Python%203.9%2B-3776AB)](python/)
 [![.NET](https://img.shields.io/badge/connector-.NET%20%7C%20C%23%20%7C%20VB-512BD4)](dotnet/)
 
-[Specification](SPEC.md) · [AI instructions](ai/INSTRUCTIONS.md) · [Document types](registry/) · [Examples](examples/) · [Python](python/) · [.NET](dotnet/) · [Italiano](README.it.md)
+[Specification](SPEC.md) · [Versioning](VERSIONING.md) · [AI instructions](ai/INSTRUCTIONS.md) · [Document types](registry/) · [Examples](examples/) · [Python](python/) · [.NET](dotnet/) · [Italiano](README.it.md)
 
 </div>
+
+> **Status: beta (format 0.2).** The format is usable and every change comes with an automatic migration, but it may
+> still evolve; the first stable version will be explicitly marked *stable*.
+> **New implementations should always write the latest version** — see [VERSIONING.md](VERSIONING.md).
 
 ---
 
@@ -40,9 +44,10 @@ We designed it at Duevio for our own document analysis pipeline, we use it every
 
 ```jsonc
 {
-  "daiocr_version": "0.1",
+  "daiocr_version": "0.2",
   "source":      { "file_name": "id_card_rossi.pdf", "sha256": "3f2a…", "page_count": 2, … },
-  "processing":  { "generated_at": "2026-12-08T10:15:00+01:00", "revision": 1, "ai_engine": { … }, … },
+  "processing":  { "generated_at": "2026-12-08T10:15:00+01:00", "revision": 1,
+                 "steps": { "ocr": { "status": "completed", "engine": { … }, … }, "summary": { "status": "completed", … }, … }, … },
   "generated_language": "en",
   "summary": "Italian identity card of Mario Rossi, born in Milan on 1980-03-12, valid until 2031-03-12.",
   "document_type": { "type_id": 1002, "category": "identity_document", "subtype": "identity_card", "country": "IT", "confidence": 0.97 },
@@ -149,7 +154,7 @@ Console.WriteLine($"{doc.TypeId} {doc.DocumentType.Name} – expires {doc.Identi
 
 Open [`dotnet/Duevio.Daiocr.sln`](dotnet/) in Visual Studio for the library, tests and the VB.NET / C# samples.
 
-## Document types (registry v1)
+## Document types (registry v2)
 
 | ID | Type | ID | Type |
 |---|---|---|---|
@@ -171,12 +176,16 @@ identifiers, and CI checks it on every change.
 
 ## Roadmap
 
-| Version | Content |
-|---|---|
-| **0.1** (now) | Common structure, identity documents, company registry extracts, multiple documents, registry, AI kit, Python and .NET connectors |
-| 0.2 | Invoices, financial statements, tax code and health insurance cards, per-field confidence |
-| 0.3 | Contracts, notarial deeds, powers of attorney |
-| 1.0 | Stable specification and schema |
+| Version | Channel | Content |
+|---|---|---|
+| 0.1 | beta, superseded | Common structure, identity documents, company registry extracts, multiple documents, registry, AI kit, Python and .NET connectors |
+| **0.2** | **beta, current** | Per-step processing status and engines (partial analysis, fallbacks), strict conformance, structured warnings, automatic migration from 0.1 |
+| 0.3 | beta | Invoices, financial statements, tax code and health insurance cards, per-field confidence |
+| 0.4 | beta | Contracts, notarial deeds, powers of attorney |
+| 1.0 | **stable** | First stable specification and schema — will be explicitly announced |
+
+Every release ships a frozen schema, an automatic migration and a detailed backward-compatibility analysis
+([docs/compatibility/](docs/compatibility/)). Policy: [VERSIONING.md](VERSIONING.md).
 
 ## Contributing
 

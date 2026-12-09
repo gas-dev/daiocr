@@ -2,7 +2,9 @@ using System;
 using System.IO;
 using System.Reflection;
 using System.Text.Encodings.Web;
+using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 
@@ -23,12 +25,28 @@ namespace Duevio.Daiocr
             ReadCommentHandling = JsonCommentHandling.Disallow,
         };
 
-        /// <summary>The official JSON Schema (draft 2020-12), for use with any JSON Schema validator.</summary>
-        public static string SchemaJson => ReadResource("daiocr-0.1.schema.json");
+        /// <summary>The official JSON Schema (draft 2020-12) of the current version, for any JSON Schema validator.</summary>
+        public static string SchemaJson => SchemaFor(DaiocrMigration.CurrentVersion);
 
-        public static DaiocrDocument Parse(string json) =>
-            JsonSerializer.Deserialize<DaiocrDocument>(json, Options)
-            ?? throw new InvalidDataException("empty .daiocr document");
+        /// <summary>The JSON Schema of a published version ("0.1", "0.2"…).</summary>
+        public static string SchemaFor(string version) => ReadResource($"daiocr-{version}.schema.json");
+
+        /// <summary>Parse a document. Older versions are converted in memory to the current one
+        /// (see <see cref="DaiocrDocument.OriginalVersion"/>); pass <paramref name="migrate"/> = false to refuse them.</summary>
+        public static DaiocrDocument Parse(string json, bool migrate = true)
+        {
+            var node = JsonNode.Parse(json) as JsonObject ?? throw new InvalidDataException("a .daiocr document must be a JSON object");
+            string? version = (string?)node["daiocr_version"];
+            string? original = null;
+            if (migrate && version != DaiocrMigration.CurrentVersion && DaiocrMigration.SupportedVersions.Contains(version ?? ""))
+            {
+                original = version;
+                node = DaiocrMigration.Migrate(node);
+            }
+            var doc = node.Deserialize<DaiocrDocument>(Options) ?? throw new InvalidDataException("empty .daiocr document");
+            doc.OriginalVersion = original;
+            return doc;
+        }
 
         public static string Serialize(DaiocrDocument document) =>
             JsonSerializer.Serialize(document, Options) + "\n";

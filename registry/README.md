@@ -41,7 +41,7 @@ Each category has its own range of 1000 IDs. Ranges 3000–7999 are reserved for
 Within a category, `x999` is the "other … document" of that category; `9000` means "other, not in the registry":
 the file then keeps the free `snake_case` name in `subtype`.
 
-## Types (registry_version 1, spec 0.1)
+## Types (registry_version 2, spec 0.2)
 
 | `type_id` | `category` | `subtype` | Name | Local names | Since | Status |
 |---|---|---|---|---|---|---|

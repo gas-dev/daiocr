@@ -10,7 +10,7 @@ namespace Duevio.Daiocr
     /// <remarks>Property names map to the snake_case JSON keys. Unknown keys are preserved in <see cref="Extra"/>.</remarks>
     public sealed class DaiocrDocument
     {
-        public string DaiocrVersion { get; set; } = "0.1";
+        public string DaiocrVersion { get; set; } = DaiocrMigration.CurrentVersion;
         public Source Source { get; set; } = new Source();
         public Processing Processing { get; set; } = new Processing();
         public string GeneratedLanguage { get; set; } = "en";
@@ -30,6 +30,22 @@ namespace Duevio.Daiocr
 
         /// <summary>Path of the sidecar this document was loaded from, if any.</summary>
         [JsonIgnore] public string? FilePath { get; set; }
+
+        /// <summary>Version found on disk when the file was converted in memory while loading (e.g. "0.1"); null otherwise.</summary>
+        [JsonIgnore] public string? OriginalVersion { get; set; }
+        [JsonIgnore] public bool WasMigrated => OriginalVersion != null;
+
+        // ------------------------------------------------------------------ processing steps (SPEC §5.2.1)
+        /// <summary>The step with the given name: ocr, classification, summary, key_entities or data.</summary>
+        public ProcessingStep Step(string name) => Processing.Steps.Get(name);
+
+        /// <summary>True if the step was completed, i.e. its empty results mean "nothing found".</summary>
+        public bool IsCompleted(string step) => Step(step).IsCompleted;
+
+        /// <summary>Steps that are neither completed nor not applicable.</summary>
+        [JsonIgnore]
+        public IReadOnlyList<string> IncompleteSteps => ProcessingSteps.Names
+            .Where(n => Step(n).Status != "completed" && Step(n).Status != "not_applicable").ToList();
 
         // ------------------------------------------------------------------ shortcuts
         [JsonIgnore] public int TypeId => DocumentType.TypeId;
@@ -94,9 +110,46 @@ namespace Duevio.Daiocr
         public string GeneratedAt { get; set; } = "";
         public int Revision { get; set; } = 1;
         public Software? Producer { get; set; }
-        public Software? OcrEngine { get; set; }
-        public Software? AiEngine { get; set; }
+        public ProcessingSteps Steps { get; set; } = new ProcessingSteps();
         public List<string> DetectedLanguages { get; set; } = new List<string>();
+    }
+
+    /// <summary>The five processing steps (SPEC §5.2.1), always all present.</summary>
+    public sealed class ProcessingSteps
+    {
+        public static readonly IReadOnlyList<string> Names = new[] { "ocr", "classification", "summary", "key_entities", "data" };
+
+        public ProcessingStep Ocr { get; set; } = new ProcessingStep();
+        public ProcessingStep Classification { get; set; } = new ProcessingStep();
+        public ProcessingStep Summary { get; set; } = new ProcessingStep();
+        public ProcessingStep KeyEntities { get; set; } = new ProcessingStep();
+        public ProcessingStep Data { get; set; } = new ProcessingStep();
+
+        public ProcessingStep Get(string name)
+        {
+            switch (name)
+            {
+                case "ocr": return Ocr;
+                case "classification": return Classification;
+                case "summary": return Summary;
+                case "key_entities": return KeyEntities;
+                case "data": return Data;
+                default: throw new ArgumentException("unknown step " + name, nameof(name));
+            }
+        }
+    }
+
+    public sealed class ProcessingStep
+    {
+        /// <summary>completed, not_performed, failed, not_applicable or unknown (files converted from 0.1).</summary>
+        public string Status { get; set; } = "not_performed";
+        public Software? Engine { get; set; }
+        public string? CompletedAt { get; set; }
+        /// <summary>The engine tried first, if this result comes from a fallback.</summary>
+        public Software? FallbackFrom { get; set; }
+        public string? Message { get; set; }
+
+        [JsonIgnore] public bool IsCompleted => Status == "completed";
     }
 
     public sealed class Software

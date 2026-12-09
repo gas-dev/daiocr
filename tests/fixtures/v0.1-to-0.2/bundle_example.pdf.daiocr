@@ -1,0 +1,252 @@
+{
+  "daiocr_version": "0.2",
+  "source": {
+    "file_name": "bundle_example.pdf",
+    "mime_type": "application/pdf",
+    "size_bytes": 2318540,
+    "sha256": "9b1e4d7a2c6f8e0b3d5a7c9e1f2b4d6a8c0e2f4b6d8a0c2e4f6b8d0a2c4e6f8b",
+    "page_count": 6
+  },
+  "processing": {
+    "generated_at": "2026-12-08T11:40:00+01:00",
+    "revision": 1,
+    "producer": {
+      "name": "duevio-ai-ocr",
+      "version": "0.1.0"
+    },
+    "steps": {
+      "ocr": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-ocr",
+          "version": "1.0"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "classification": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "summary": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "key_entities": {
+        "status": "unknown",
+        "engine": {
+          "name": "example-llm",
+          "version": "2026-11"
+        },
+        "completed_at": null,
+        "fallback_from": null,
+        "message": "Converted from daiocr 0.1: step status not recorded in the original file"
+      },
+      "data": {
+        "status": "not_applicable",
+        "engine": null,
+        "completed_at": null,
+        "fallback_from": null,
+        "message": null
+      }
+    },
+    "detected_languages": [
+      "it"
+    ]
+  },
+  "generated_language": "it",
+  "summary": "Fascicolo di 3 documenti: carta d'identità di Mario Rossi, visura camerale di ACME S.r.l. (Milano) e lettera di accompagnamento di ACME S.r.l. per l'apertura di un conto.",
+  "document_type": {
+    "type_id": 8000,
+    "category": "multiple_documents",
+    "subtype": null,
+    "label": null,
+    "country": "IT",
+    "confidence": 0.93
+  },
+  "documents": [
+    {
+      "pages": [
+        1,
+        2
+      ],
+      "description": "Carta d'identità elettronica italiana di Mario Rossi, nato a Milano il 12/03/1980, rilasciata dal Comune di Milano.",
+      "document_type": {
+        "type_id": 1002,
+        "category": "identity_document",
+        "subtype": "identity_card",
+        "label": "Carta di identità",
+        "country": "IT",
+        "confidence": 0.97
+      }
+    },
+    {
+      "pages": [
+        3,
+        4,
+        5
+      ],
+      "description": "Visura ordinaria di ACME S.r.l., sede a Milano: amministratore unico Mario Rossi, soci Mario Rossi e Giulia Bianchi.",
+      "document_type": {
+        "type_id": 2001,
+        "category": "company_registry_extract",
+        "subtype": "registry_extract",
+        "label": "Visura ordinaria società di capitale",
+        "country": "IT",
+        "confidence": 0.95
+      }
+    },
+    {
+      "pages": [
+        6
+      ],
+      "description": "Lettera di ACME S.r.l., firmata da Mario Rossi, che chiede a una banca l'apertura di un conto corrente.",
+      "document_type": {
+        "type_id": 9004,
+        "category": "other",
+        "subtype": "cover_letter",
+        "label": null,
+        "country": "IT",
+        "confidence": 0.8
+      }
+    }
+  ],
+  "key_entities": {
+    "persons": [
+      {
+        "full_name": "Mario Rossi",
+        "given_names": "Mario",
+        "surname": "Rossi",
+        "birth_date": "1980-03-12",
+        "roles": [
+          "holder",
+          "sole_director",
+          "legal_representative",
+          "signatory"
+        ],
+        "affiliations": [
+          {
+            "organization": "ACME S.r.l.",
+            "role": "sole_director"
+          }
+        ],
+        "identifiers": [
+          {
+            "scheme": "TIN",
+            "country": "IT",
+            "value": "RSSMRA00A00Z000X",
+            "local_name": "Codice fiscale"
+          }
+        ],
+        "context": "Titolare della carta d'identità, amministratore unico di ACME S.r.l. e firmatario della lettera.",
+        "is_primary": true,
+        "pages": [
+          1,
+          2,
+          4,
+          6
+        ]
+      },
+      {
+        "full_name": "Giulia Bianchi",
+        "given_names": "Giulia",
+        "surname": "Bianchi",
+        "birth_date": null,
+        "roles": [
+          "shareholder"
+        ],
+        "affiliations": [
+          {
+            "organization": "ACME S.r.l.",
+            "role": "shareholder"
+          }
+        ],
+        "identifiers": [],
+        "context": "Socia di ACME S.r.l. secondo la visura.",
+        "is_primary": false,
+        "pages": [
+          5
+        ]
+      }
+    ],
+    "organizations": [
+      {
+        "name": "ACME S.r.l.",
+        "roles": [
+          "subject",
+          "author"
+        ],
+        "identifiers": [
+          {
+            "scheme": "VAT",
+            "country": "IT",
+            "value": "IT00000000001",
+            "local_name": "Partita IVA"
+          }
+        ],
+        "context": "Società oggetto della visura e mittente della lettera.",
+        "is_primary": true,
+        "pages": [
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  "data": null,
+  "pages": [
+    {
+      "number": 1,
+      "text": "REPUBBLICA ITALIANA\nCARTA DI IDENTITÀ\nCOGNOME ROSSI\nNOME MARIO\n...",
+      "confidence": 0.97,
+      "language": "it"
+    },
+    {
+      "number": 2,
+      "text": "CODICE FISCALE RSSMRA00A00Z000X\n...",
+      "confidence": 0.95,
+      "language": "it"
+    },
+    {
+      "number": 3,
+      "text": "VISURA ORDINARIA SOCIETÀ DI CAPITALE\nACME S.R.L.\n...",
+      "confidence": 0.96,
+      "language": "it"
+    },
+    {
+      "number": 4,
+      "text": "AMMINISTRATORE UNICO\nROSSI MARIO\n...",
+      "confidence": 0.94,
+      "language": "it"
+    },
+    {
+      "number": 5,
+      "text": "ELENCO SOCI\nBIANCHI GIULIA\n...",
+      "confidence": 0.93,
+      "language": "it"
+    },
+    {
+      "number": 6,
+      "text": "Spett.le Banca,\ncon la presente ACME S.r.l. chiede l'apertura di un conto corrente...\nMario Rossi",
+      "confidence": 0.9,
+      "language": "it"
+    }
+  ],
+  "unreadable_fields": {},
+  "warnings": []
+}
