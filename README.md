@@ -42,7 +42,7 @@ DAIOCR was born from years of hands-on AML work, around one simple idea: **read 
 
 There was no open standard for this. **Now there is.**
 
-*Conceived by Germano Arnò · designed and built with the Duevio AI Department.*
+*Conceived by [Germano Arnò](https://germanoarno.com/) · designed and built with the Duevio AI Department.*
 
 > **Status: beta (format 0.2).** The format is usable and every change comes with an automatic migration, but it may
 > still evolve; the first stable version will be explicitly marked *stable*.
@@ -221,7 +221,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) — and remember: **never real personal 
 
 ## About
 
-DAIOCR was conceived by **Germano Arnò** and is designed and maintained by the **Duevio AI Department**
+DAIOCR was conceived by **[Germano Arnò](https://germanoarno.com/)** and is designed and maintained by the **Duevio AI Department**
 (see [AUTHORS.md](AUTHORS.md)), where it is the backbone of our document
 analysis: every scan we process gets its `.daiocr`. We believe documents deserve an open, honest, AI-ready description,
 and we invite everyone — software vendors, public administrations, banks, archives, AI developers — to use it.

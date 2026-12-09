@@ -37,7 +37,7 @@ DAIOCR nasce da anni di lavoro sul campo nell'antiriciclaggio, attorno a un'idea
 
 Mancava uno standard aperto per farlo. **Ora c'è.**
 
-*Ideato da Germano Arnò · progettato e realizzato con il Dipartimento AI di Duevio.*
+*Ideato da [Germano Arnò](https://germanoarno.com/) · progettato e realizzato con il Dipartimento AI di Duevio.*
 
 > **Stato: beta (formato 0.2).** Il formato è utilizzabile e ogni modifica include una migrazione automatica, ma può
 > ancora evolvere; la prima versione stabile sarà indicata esplicitamente come *stable*.
@@ -87,7 +87,7 @@ volutamente non validi.
 
 ## Chi siamo
 
-DAIOCR è stato ideato da **Germano Arnò** ed è progettato e mantenuto dal **Dipartimento AI di Duevio**
+DAIOCR è stato ideato da **[Germano Arnò](https://germanoarno.com/)** ed è progettato e mantenuto dal **Dipartimento AI di Duevio**
 (vedi [AUTHORS.md](AUTHORS.md)). La documentazione tecnica completa è in inglese,
 come tutto il protocollo: parti dal [README in inglese](README.md) e dalla [specifica](SPEC.md).
 
