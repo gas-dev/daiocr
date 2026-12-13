@@ -249,6 +249,7 @@
                   "enum": [
                     "registry_extract",
                     "beneficial_ownership_extract",
+                    "articles_of_association",
                     "other_company_document"
                   ]
                 },

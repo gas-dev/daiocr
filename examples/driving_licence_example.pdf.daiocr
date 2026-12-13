@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.2",
+  "daiocr_version": "0.3",
   "source": {
     "file_name": "driving_licence_example.pdf",
     "mime_type": "application/pdf",

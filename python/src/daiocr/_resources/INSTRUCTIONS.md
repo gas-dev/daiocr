@@ -1,4 +1,4 @@
-# Instructions for AI models — writing a `.daiocr` file (format version 0.2, beta)
+# Instructions for AI models — writing a `.daiocr` file (format version 0.3, beta)
 
 > **Audience:** a language model (LLM) that receives the OCR text of a scanned document and must produce
 > its `.daiocr` sidecar. Load this file as the system prompt, or point your agent to it.
@@ -15,7 +15,7 @@ You receive:
 - the value of `generated_language` (ISO 639-1, e.g. `it`, `en`), chosen by the operator.
 
 You return **one JSON object** with the content blocks of a `.daiocr` file
-(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.2.schema.json`).
+(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.3.schema.json`).
 The blocks `daiocr_version`, `source` and `processing` describe the file and the run: the calling program fills them in
 (file name, size, hash, page count, timestamp, revision, and the status and engine of every step). Never produce them
 yourself and never invent a hash, a size or a date.
@@ -66,8 +66,9 @@ Pick the type from the [registry](../registry/README.md) and write **`type_id`, 
 | Driving licence | 1003 | `identity_document` | `driving_licence` |
 | Residence permit | 1004 | `identity_document` | `residence_permit` |
 | Other identity document | 1999 | `identity_document` | `other_identity` |
-| Company registry extract (visura camerale, Handelsregisterauszug, Kbis…) | 2001 | `company_registry_extract` | `registry_extract` |
+| Company registry extract from any European register (visura camerale, Handelsregisterauszug, Kbis, KvK, Companies House, MBR, KRS…) | 2001 | `company_registry_extract` | `registry_extract` |
 | Beneficial ownership extract | 2002 | `company_registry_extract` | `beneficial_ownership_extract` |
+| Articles of association / deed of incorporation (atto costitutivo, statuto, Satzung, statuts, Memorandum and Articles…) — **not** a registry extract, even when it contains the same data | 2003 | `company_registry_extract` | `articles_of_association` |
 | Other company registry document | 2999 | `company_registry_extract` | `other_company_document` |
 | Contract | 9001 | `other` | `contract` |
 | Newspaper article | 9002 | `other` | `newspaper_article` |

@@ -1,8 +1,8 @@
 {
   "$schema": "../schema/document-types.schema.json",
   "registry": "daiocr-document-types",
-  "registry_version": 2,
-  "spec_version": "0.2",
+  "registry_version": 3,
+  "spec_version": "0.3",
   "categories": [
     {
       "category": "unknown",
@@ -32,7 +32,7 @@
       ],
       "data_profile": "company_registry_extract",
       "since": "0.1",
-      "description": "Extract from a company / business register."
+      "description": "Company document from a register or filed with it: registry extract, beneficial ownership extract, articles of association."
     },
     {
       "category": "multiple_documents",
@@ -151,8 +151,34 @@
       "local_names": {
         "IT": "Visura camerale",
         "DE": "Handelsregisterauszug",
+        "AT": "Firmenbuchauszug",
+        "CH": "Handelsregisterauszug / Extrait du registre du commerce",
         "FR": "Extrait Kbis",
-        "ES": "Nota simple mercantil"
+        "BE": "Extrait BCE / Uittreksel KBO",
+        "LU": "Extrait RCS",
+        "NL": "Uittreksel Handelsregister KvK",
+        "ES": "Nota simple mercantil",
+        "PT": "Certidão permanente",
+        "GB": "Companies House company details / filing history",
+        "IE": "CRO company printout",
+        "MT": "MBR company details / involvements",
+        "PL": "Odpis z KRS",
+        "CZ": "Výpis z obchodního rejstříku",
+        "SK": "Výpis z obchodného registra",
+        "HU": "Cégkivonat",
+        "RO": "Certificat constatator ONRC",
+        "BG": "Удостоверение за актуално състояние",
+        "GR": "Πιστοποιητικό ΓΕΜΗ",
+        "CY": "Πιστοποιητικό Εταιρείας / Certificate of registered office, directors and shareholders",
+        "SI": "Izpis iz sodnega registra",
+        "HR": "Izvadak iz sudskog registra",
+        "SE": "Registreringsbevis",
+        "DK": "CVR-udskrift",
+        "FI": "Kaupparekisteriote",
+        "NO": "Firmaattest",
+        "EE": "Äriregistri registrikaart",
+        "LV": "Uzņēmumu reģistra izziņa",
+        "LT": "Juridinių asmenų registro išrašas"
       },
       "since": "0.1",
       "status": "active",
@@ -169,6 +195,40 @@
         "DE": "Transparenzregisterauszug"
       },
       "since": "0.1",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
+      "type_id": 2003,
+      "category": "company_registry_extract",
+      "subtype": "articles_of_association",
+      "name": "Articles of association",
+      "description": "Deed of incorporation and/or articles of association (statutes, memorandum and articles). Often used like a registry extract in AML checks, but it is the company's constitutional document, not an extract from the register.",
+      "local_names": {
+        "IT": "Atto costitutivo / Statuto",
+        "DE": "Gesellschaftsvertrag / Satzung",
+        "AT": "Gesellschaftsvertrag / Satzung",
+        "CH": "Statuten / Statuts",
+        "FR": "Statuts",
+        "BE": "Statuts / Statuten",
+        "LU": "Statuts",
+        "NL": "Akte van oprichting / Statuten",
+        "ES": "Escritura de constitución / Estatutos sociales",
+        "PT": "Pacto social / Estatutos",
+        "GB": "Memorandum and Articles of Association",
+        "IE": "Constitution (Memorandum and Articles of Association)",
+        "MT": "Memorandum and Articles of Association",
+        "CY": "Memorandum and Articles of Association",
+        "PL": "Umowa spółki / Statut",
+        "CZ": "Společenská smlouva / Stanovy",
+        "RO": "Act constitutiv",
+        "GR": "Καταστατικό",
+        "SE": "Bolagsordning",
+        "DK": "Vedtægter",
+        "FI": "Yhtiöjärjestys",
+        "NO": "Vedtekter"
+      },
+      "since": "0.3",
       "status": "active",
       "replaced_by": null
     },

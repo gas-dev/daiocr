@@ -7,7 +7,7 @@
 **`.daiocr`** · Duevio AI OCR sidecar format · by the **Duevio AI Department**
 
 [![CI](https://github.com/gas-dev/daiocr/actions/workflows/ci.yml/badge.svg)](https://github.com/gas-dev/daiocr/actions/workflows/ci.yml)
-[![Spec](https://img.shields.io/badge/spec-v0.2%20beta-orange)](SPEC.md)
+[![Spec](https://img.shields.io/badge/spec-v0.3%20beta-orange)](SPEC.md)
 [![Registry](https://img.shields.io/badge/document%20types-registry%20v2-purple)](registry/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Python](https://img.shields.io/badge/connector-Python%203.9%2B-3776AB)](python/)
@@ -44,7 +44,7 @@ There was no open standard for this. **Now there is.**
 
 *Conceived by [Germano Arnò](https://germanoarno.com/) · designed and built with the Duevio AI Department.*
 
-> **Status: beta (format 0.2).** The format is usable and every change comes with an automatic migration, but it may
+> **Status: beta (format 0.3).** The format is usable and every change comes with an automatic migration, but it may
 > still evolve; the first stable version will be explicitly marked *stable*.
 > **New implementations should always write the latest version** — see [VERSIONING.md](VERSIONING.md).
 
@@ -71,7 +71,7 @@ We designed it at Duevio for our own document analysis pipeline, we use it every
 
 ```jsonc
 {
-  "daiocr_version": "0.2",
+  "daiocr_version": "0.3",
   "source":      { "file_name": "id_card_rossi.pdf", "sha256": "3f2a…", "page_count": 2, … },
   "processing":  { "generated_at": "2026-12-08T10:15:00+01:00", "revision": 1,
                  "steps": { "ocr": { "status": "completed", "engine": { … }, … }, "summary": { "status": "completed", … }, … }, … },
@@ -181,14 +181,15 @@ Console.WriteLine($"{doc.TypeId} {doc.DocumentType.Name} – expires {doc.Identi
 
 Open [`dotnet/Duevio.Daiocr.sln`](dotnet/) in Visual Studio for the library, tests and the VB.NET / C# samples.
 
-## Document types (registry v2)
+## Document types (registry v3)
 
 | ID | Type | ID | Type |
 |---|---|---|---|
 | 1001 | Passport | 2001 | Company registry extract |
 | 1002 | Identity card | 2002 | Beneficial ownership extract |
-| 1003 | Driving licence | 2999 | Other company registry document |
-| 1004 | Residence permit | 8000 | Multiple documents |
+| 1003 | Driving licence | 2003 | Articles of association |
+| 1004 | Residence permit | 2999 | Other company registry document |
+| 8000 | Multiple documents | | |
 | 1999 | Other identity document | 9001–9005 | Contract, newspaper article, invoice, cover letter, letter |
 | 0 | Unknown | 9000 | Other (free subtype) |
 
@@ -206,7 +207,8 @@ identifiers, and CI checks it on every change.
 | Version | Channel | Content |
 |---|---|---|
 | 0.1 | beta, superseded | Common structure, identity documents, company registry extracts, multiple documents, registry, AI kit, Python and .NET connectors |
-| **0.2** | **beta, current** | Per-step processing status and engines (partial analysis, fallbacks), strict conformance, structured warnings, automatic migration from 0.1 |
+| **0.3** | **beta, current** | New company document type `articles_of_association` (2003); European local names for registry extracts |
+| 0.2 | beta | Per-step processing status and engines (partial analysis, fallbacks), strict conformance, structured warnings, automatic migration from 0.1 |
 | 0.3 | beta | Invoices, financial statements, tax code and health insurance cards, per-field confidence |
 | 0.4 | beta | Contracts, notarial deeds, powers of attorney |
 | 1.0 | **stable** | First stable specification and schema — will be explicitly announced |

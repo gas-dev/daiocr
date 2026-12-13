@@ -1,11 +1,11 @@
 # Duevio AI OCR — `.daiocr` File Format Specification
 
-**Version:** 0.2
+**Version:** 0.3
 **Status:** **beta** — usable, but may still change. The first stable version will be explicitly marked as *stable* (see [VERSIONING.md](VERSIONING.md)).
-**Date:** 2026-12-09
-**Previous versions:** [0.1](spec/archive/SPEC-0.1.md) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md)
+**Date:** 2026-12-14
+**Previous versions:** [0.1](spec/archive/SPEC-0.1.md), 0.2 (tag `v0.2-beta`) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md), [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md)
 **Editor:** Duevio AI Department
-**Schema:** [`schema/daiocr-0.2.schema.json`](schema/daiocr-0.2.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
+**Schema:** [`schema/daiocr-0.3.schema.json`](schema/daiocr-0.3.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
 
 ---
 
@@ -241,7 +241,7 @@ Example (`"en"`): *"Italian electronic identity card of Mario Rossi, born in Mil
 | `category` | Description | Section |
 |---|---|---|
 | `identity_document` | A person's identity document | §6 |
-| `company_registry_extract` | Company registry extract (e.g. Italian visura camerale) | §7 |
+| `company_registry_extract` | Company document from a register or filed with it: registry extract (e.g. Italian visura camerale), beneficial ownership extract, articles of association | §7 |
 | `other` | The type is recognized but has no data profile yet (e.g. contract, newspaper article, invoice). `subtype` is a free English `snake_case` name (`contract`, `newspaper_article`, `invoice`…); `data` = `null` | — |
 | `unknown` | The type cannot be recognized; `subtype` = `null`, `data` = `null` | — |
 | `multiple_documents` | The file contains **two or more** documents (e.g. identity card + registry extract scanned together); `subtype` = `null`, `data` = `null`, the documents are listed in `documents` | §5.4.1 |
@@ -311,7 +311,7 @@ without parsing names.
 |---|---|
 | 0 | `unknown` |
 | 1000–1999 | `identity_document` (1001 passport, 1002 identity card, 1003 driving licence, 1004 residence permit, 1999 other) |
-| 2000–2999 | `company_registry_extract` (2001 registry extract, 2002 beneficial ownership extract, 2999 other) |
+| 2000–2999 | `company_registry_extract` (2001 registry extract, 2002 beneficial ownership extract, 2003 articles of association, 2999 other) |
 | 3000–7999 | reserved for future categories (invoices, financial statements…) |
 | 8000 | `multiple_documents` |
 | 9000–9999 | `other` (9000 = subtype not in the registry, 9001 contract, 9002 newspaper article…) |
@@ -496,8 +496,9 @@ Every entry has **all three fields**:
 
 | `type_id` | `subtype` | Examples |
 |---|---|---|
-| 2001 | `registry_extract` | Visura camerale (IT), Handelsregisterauszug (DE), Extrait Kbis (FR), Companies House filing (UK), Nota simple mercantil (ES) |
+| 2001 | `registry_extract` | Extract from the business register of any European country: Visura camerale (IT), Handelsregisterauszug (DE, CH), Firmenbuchauszug (AT), Extrait Kbis (FR), Uittreksel KvK (NL), Nota simple mercantil (ES), Certidão permanente (PT), Companies House (GB), CRO (IE), MBR company details (MT), Odpis z KRS (PL)… — full list in the registry |
 | 2002 | `beneficial_ownership_extract` | Beneficial ownership register extract |
+| 2003 | `articles_of_association` | Deed of incorporation and/or articles: Atto costitutivo / Statuto (IT), Gesellschaftsvertrag / Satzung (DE), Statuts (FR), Escritura de constitución / Estatutos (ES), Memorandum and Articles of Association (GB, IE, MT, CY)… Used like a registry extract in AML checks, but it is the company's constitutional document: its data (name, registered office, capital, shareholders, directors) are those **at the date of the deed** and may no longer be current |
 | 2999 | `other_company_document` | Other company registry document |
 
 **`data` structure**
@@ -690,9 +691,10 @@ structured and therefore easier to copy and index. Consequently:
 | Version | Status | Content |
 |---|---|---|
 | 0.1 | beta, superseded | Common structure, `identity_document`, `company_registry_extract`, multiple documents, registry |
-| **0.2** | **beta, current** | Processing steps with per-step engines, strict conformance (every key always present), warnings as objects |
-| 0.3 | planned | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
-| 0.4 | planned | Contracts, notarial deeds, powers of attorney |
+| 0.2 | beta, superseded | Processing steps with per-step engines, strict conformance (every key always present), warnings as objects |
+| **0.3** | **beta, current** | Company subtype `articles_of_association` (2003); European local names for registry extracts |
+| 0.4 | planned | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
+| 0.5 | planned | Contracts, notarial deeds, powers of attorney |
 | 1.0 | planned — **first stable** | Stable specification and schema; from then on only backward-compatible changes within 1.x |
 
 ---

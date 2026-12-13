@@ -3,7 +3,24 @@
 All format versions `0.x` are **beta**; the first stable version will be explicitly marked *stable*
 (see [VERSIONING.md](VERSIONING.md)). New implementations should write the latest version.
 
-## 0.2 — 2026-12-09 (beta, current)
+## 0.3 — 2026-12-14 (beta, current)
+
+Backward compatible: every 0.2 file is a valid 0.3 file once `daiocr_version` is updated. Analysis: [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md).
+
+### Added
+- Document type **2003 `articles_of_association`** (category `company_registry_extract`): deed of incorporation and/or
+  articles of association (atto costitutivo / statuto, Gesellschaftsvertrag / Satzung, statuts, Memorandum and Articles
+  of Association…). In AML checks it is often used like a registry extract, but it is a different document: its data
+  are those at the date of the deed.
+- Local names of registry extracts (2001) for the European countries; local names of 2003.
+- Registry `registry_version` 3, `spec_version` 0.3. Schema `schema/daiocr-0.3.schema.json`.
+- Reference conversions `tests/fixtures/v0.1-to-0.3/`, `tests/fixtures/v0.2-to-0.3/`; legacy files `tests/fixtures/v0.2/`.
+
+### Changed
+- Connectors: Python and .NET 0.3.0 write 0.3 and convert 0.1 and 0.2 files.
+- Roadmap: the content planned for 0.3 moves to 0.4, the content planned for 0.4 moves to 0.5.
+
+## 0.2 — 2026-12-09 (beta)
 
 Breaking release (allowed in beta). Full analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md).
 
