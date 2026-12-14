@@ -170,7 +170,7 @@ public class DaiocrTests
     public void Legacy_01_files_are_read_and_converted(string name)
     {
         var doc = DaiocrFiles.Load(Fixture01(name));
-        Assert.Equal("0.2", doc.DaiocrVersion);
+        Assert.Equal(DaiocrMigration.CurrentVersion, doc.DaiocrVersion);
         Assert.Equal("0.1", doc.OriginalVersion);
         Assert.All(ProcessingSteps.Names, n => Assert.Contains(doc.Step(n).Status, new[] { "unknown", "not_applicable" }));
         Assert.DoesNotContain(DaiocrValidator.Validate(doc), i => i.IsError);
@@ -182,7 +182,7 @@ public class DaiocrTests
         Assert.True(JsonNode.DeepEquals(migrated, DaiocrMigration.Migrate(migrated)));   // idempotent
 
         // identical to the reference conversion shared with the Python connector
-        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.2", name);
+        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.3", name);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(golden)), migrated), "differs from " + golden);
     }
 
