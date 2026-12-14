@@ -16,6 +16,16 @@ Backward compatible: every 0.2 file is a valid 0.3 file once `daiocr_version` is
 - Registry `registry_version` 3, `spec_version` 0.3. Schema `schema/daiocr-0.3.schema.json`.
 - Reference conversions `tests/fixtures/v0.1-to-0.3/`, `tests/fixtures/v0.2-to-0.3/`; legacy files `tests/fixtures/v0.2/`.
 
+- AI kit: `ai/structured-output-schema.json` and `daiocr.ai.portable_content_schema()` — the content schema for
+  structured-output engines that reject the official one (verified with Mistral OCR 4.1 and OCR 3 document annotation);
+  `include_pages=False` for engines that run OCR and extraction in one call. Guide: [docs/structured-output.md](docs/structured-output.md).
+
+### Fixed
+- AI kit: `content_schema()` / `ai/tool-definition.json` no longer contain the conditional rules on `processing.steps`.
+  Without `processing` in the model's answer those `if` were always true and forced empty results (`summary: ""`,
+  no key entities, `data: null`) on engines that enforce `if` / `then`. The rules are still checked by the validator
+  on the merged file.
+
 ### Changed
 - Connectors: Python and .NET 0.3.0 write 0.3 and convert 0.1 and 0.2 files.
 - Roadmap: the content planned for 0.3 moves to 0.4, the content planned for 0.4 moves to 0.5.

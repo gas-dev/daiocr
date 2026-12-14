@@ -11,7 +11,8 @@ If you are an AI agent, this is where you start.
 
 1. Read [ai/INSTRUCTIONS.md](ai/INSTRUCTIONS.md) — the complete, step-by-step procedure. Follow it literally.
 2. Use [ai/tool-definition.json](ai/tool-definition.json) as the tool / structured-output definition
-   (its `input_schema` is the official JSON Schema).
+   (its `input_schema` is the official JSON Schema). If your engine rejects it, use
+   [ai/structured-output-schema.json](ai/structured-output-schema.json) ([docs/structured-output.md](docs/structured-output.md)).
 3. Take `type_id`, `category` and `subtype` from [registry/document-types.json](registry/document-types.json).
 4. Imitate the closest file in [examples/](examples/).
 5. Validate before saving: `daiocr validate <file>` ([python/](python/)) or `DaiocrValidator` ([dotnet/](dotnet/)).

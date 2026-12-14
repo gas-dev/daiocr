@@ -5,7 +5,7 @@
 
 Checks:
   1. bundled copies (Python package, .NET library) equal the sources in schema/, registry/, ai/;
-  2. ai/tool-definition.json is up to date;
+  2. ai/tool-definition.json and ai/structured-output-schema.json are up to date;
   3. the registry is valid, IDs unique and inside their category range, listed in registry/README.md;
   4. every example is valid (schema + semantic rules + registry) and uses the current version;
      every legacy fixture (tests/fixtures/v*) is valid for its own version and migrates to a valid current file;
@@ -34,6 +34,7 @@ SOURCES = {
     "ai/INSTRUCTIONS.md": ["python/src/daiocr/_resources"],
 }
 TOOL_FILE = ROOT / "ai" / "tool-definition.json"
+PORTABLE_FILE = ROOT / "ai" / "structured-output-schema.json"
 EMAIL = re.compile(r"[\w.+-]+@([\w-]+\.)+[\w-]+")
 
 
@@ -64,6 +65,14 @@ def main() -> int:
             print(f"updated {TOOL_FILE.relative_to(ROOT)}")
         else:
             problems.append("ai/tool-definition.json is out of date (run with --fix)")
+    portable_text = json.dumps(ai.portable_content_schema(), ensure_ascii=False, indent=2) + "\n"
+    if not PORTABLE_FILE.exists() or PORTABLE_FILE.read_text(encoding="utf-8") != portable_text:
+        if fix:
+            with open(PORTABLE_FILE, "w", encoding="utf-8", newline="\n") as f:
+                f.write(portable_text)
+            print(f"updated {PORTABLE_FILE.relative_to(ROOT)}")
+        else:
+            problems.append("ai/structured-output-schema.json is out of date (run with --fix)")
 
     # 3. registry
     reg_data = json.loads((ROOT / "registry/document-types.json").read_text(encoding="utf-8"))
