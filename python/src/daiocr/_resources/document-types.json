@@ -132,6 +132,21 @@
       "replaced_by": null
     },
     {
+      "type_id": 1005,
+      "category": "identity_document",
+      "subtype": "tax_id_card",
+      "name": "Tax identification card",
+      "description": "Card that carries the holder's personal tax identification number, issued by the tax or public administration (e.g. the Italian tessera sanitaria / tessera del codice fiscale). Secondary to a primary identity document: when it appears in the same file as an identity card, passport, driving licence or residence permit, the file is classified as that primary document.",
+      "local_names": {
+        "IT": "Tessera sanitaria / Tessera codice fiscale",
+        "ES": "Tarjeta de identificación fiscal",
+        "PT": "Cartão de contribuinte"
+      },
+      "since": "0.3",
+      "status": "active",
+      "replaced_by": null
+    },
+    {
       "type_id": 1999,
       "category": "identity_document",
       "subtype": "other_identity",

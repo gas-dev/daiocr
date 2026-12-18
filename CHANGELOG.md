@@ -12,6 +12,10 @@ Backward compatible: every 0.2 file is a valid 0.3 file once `daiocr_version` is
   articles of association (atto costitutivo / statuto, Gesellschaftsvertrag / Satzung, statuts, Memorandum and Articles
   of Association…). In AML checks it is often used like a registry extract, but it is a different document: its data
   are those at the date of the deed.
+- Document type **1005 `tax_id_card`** (category `identity_document`): card carrying the holder's personal tax
+  number (Italian tessera sanitaria / tessera del codice fiscale). Rule for identity scans: a primary identity
+  document together with other identity-type documents of the same person is not a bundle (8000); the file is
+  classified as the primary document (identity card first), the others are ignored and only mentioned in the summary.
 - Local names of registry extracts (2001) for the European countries; local names of 2003.
 - Registry `registry_version` 3, `spec_version` 0.3. Schema `schema/daiocr-0.3.schema.json`.
 - Reference conversions `tests/fixtures/v0.1-to-0.3/`, `tests/fixtures/v0.2-to-0.3/`; legacy files `tests/fixtures/v0.2/`.

@@ -207,6 +207,7 @@
                     "identity_card",
                     "driving_licence",
                     "residence_permit",
+                    "tax_id_card",
                     "other_identity"
                   ]
                 },
@@ -999,6 +1000,7 @@
                   "identity_card",
                   "driving_licence",
                   "residence_permit",
+                  "tax_id_card",
                   "other_identity"
                 ]
               },

@@ -449,6 +449,7 @@ Every entry has **all three fields**:
 | 1002 | `identity_card` | Identity card (paper or electronic), Italian carta d'identità, German Personalausweis, French CNI… |
 | 1003 | `driving_licence` | Driving licence (EU model) |
 | 1004 | `residence_permit` | Residence permit |
+| 1005 | `tax_id_card` | Tax identification card (Italian tessera sanitaria / codice fiscale). When it shares a file with a primary identity document, the file is classified as the primary document |
 | 1999 | `other_identity` | Other identity document |
 
 **`data` structure** — **identical for all subtypes**; fields a given document does not show stay `null`.

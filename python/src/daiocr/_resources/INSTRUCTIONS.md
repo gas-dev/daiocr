@@ -54,6 +54,14 @@ registry extract), it is a bundle:
 - every page belongs to exactly one document; a blank page goes with the document before it;
 - `data` = `null`.
 
+**Exception — identity scans.** A file that shows a primary identity document (identity card, passport, driving
+licence, residence permit) together with other identity-type documents of the same person (e.g. an Italian
+identity card and the tessera sanitaria / codice fiscale card on the same page) is **not** a bundle:
+- classify it as the primary document, in this order of precedence: identity card, passport, residence permit,
+  driving licence;
+- ignore the other documents completely, as if they were not there: no entities, identifiers or data taken from them;
+- only say in `summary` that the file also contains them (e.g. "Nel file c'è anche la tessera sanitaria.").
+
 Otherwise `documents` = `[]` and continue with step 2.
 
 ### Step 2 — Classify
@@ -65,6 +73,7 @@ Pick the type from the [registry](../registry/README.md) and write **`type_id`, 
 | Identity card | 1002 | `identity_document` | `identity_card` |
 | Driving licence | 1003 | `identity_document` | `driving_licence` |
 | Residence permit | 1004 | `identity_document` | `residence_permit` |
+| Tax identification card (tessera sanitaria / codice fiscale…), alone in the file | 1005 | `identity_document` | `tax_id_card` |
 | Other identity document | 1999 | `identity_document` | `other_identity` |
 | Company registry extract from any European register (visura camerale, Handelsregisterauszug, Kbis, KvK, Companies House, MBR, KRS…) | 2001 | `company_registry_extract` | `registry_extract` |
 | Beneficial ownership extract | 2002 | `company_registry_extract` | `beneficial_ownership_extract` |
