@@ -5,7 +5,8 @@ All format versions `0.x` are **beta**; the first stable version will be explici
 
 ## 0.3 — 2026-12-14 (beta, current)
 
-Backward compatible: every 0.2 file is a valid 0.3 file once `daiocr_version` is updated. Analysis: [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md).
+Backward compatible: every 0.2 file converts to 0.3 without losing data; the conversion updates `daiocr_version`
+and, for identity documents, adds `data.document.mrz_check` computed from `mrz`. Analysis: [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md).
 
 ### Added
 - Document type **2003 `articles_of_association`** (category `company_registry_extract`): deed of incorporation and/or
@@ -16,6 +17,10 @@ Backward compatible: every 0.2 file is a valid 0.3 file once `daiocr_version` is
   number (Italian tessera sanitaria / tessera del codice fiscale). Rule for identity scans: a primary identity
   document together with other identity-type documents of the same person is not a bundle (8000); the file is
   classified as the primary document (identity card first), the others are ignored and only mentioned in the summary.
+- Field **`data.document.mrz_check`** (SPEC §6.1): result of the MRZ check — format, check digits valid or
+  invalid with the failing ones, and comparison of the MRZ with the printed data (`match` / `mismatch` /
+  `not_compared`). `mrz` is now written also when its check digits fail. Lets a reader judge the reliability of
+  the identity data from the .daiocr file alone. Reference implementation: `daiocr.mrz` (Python).
 - Local names of registry extracts (2001) for the European countries; local names of 2003.
 - Registry `registry_version` 3, `spec_version` 0.3. Schema `schema/daiocr-0.3.schema.json`.
 - Reference conversions `tests/fixtures/v0.1-to-0.3/`, `tests/fixtures/v0.2-to-0.3/`; legacy files `tests/fixtures/v0.2/`.

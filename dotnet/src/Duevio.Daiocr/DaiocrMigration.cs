@@ -57,10 +57,26 @@ namespace Duevio.Daiocr
             foreach (var k in keys) if (!obj.ContainsKey(k)) obj[k] = null;
         }
 
-        /// <summary>0.3 only adds the subtype articles_of_association: every 0.2 file is a valid 0.3 file.</summary>
+        /// <summary>0.3 adds document subtypes and data.document.mrz_check, computed from the MRZ already in the file.</summary>
         private static JsonObject From02(JsonObject d)
         {
             d["daiocr_version"] = "0.3";
+            if ((string?)d["document_type"]?["category"] == "identity_document"
+                && d["data"] is JsonObject data && data["document"] is JsonObject document)
+            {
+                string? mrz = document["mrz"] is JsonValue m && m.TryGetValue<string>(out var s) ? s : null;
+                var check = DaiocrMrz.Check(mrz, document, data["holder"] as JsonObject);
+                var ordered = new JsonObject();
+                foreach (var key in document.Select(p => p.Key).ToList())
+                {
+                    var value = document[key];
+                    document.Remove(key);
+                    ordered[key] = value;
+                    if (key == "mrz") ordered["mrz_check"] = check;
+                }
+                if (!ordered.ContainsKey("mrz_check")) ordered["mrz_check"] = check;
+                data["document"] = ordered;
+            }
             return d;
         }
 

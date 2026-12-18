@@ -93,9 +93,24 @@ def _from_0_1(doc: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def _from_0_2(doc: Dict[str, Any]) -> Dict[str, Any]:
-    """0.3 only adds a document subtype (articles_of_association): every 0.2 file is a valid 0.3 file."""
+    """0.3 adds document subtypes and data.document.mrz_check, computed from the MRZ already in the file."""
+    from .mrz import check
+
     d = copy.deepcopy(doc)
     d["daiocr_version"] = "0.3"
+    data = d.get("data")
+    if (d.get("document_type") or {}).get("category") == "identity_document" and isinstance(data, dict):
+        document = data.get("document")
+        if isinstance(document, dict):
+            value = check(document.get("mrz"), document, data.get("holder"))
+            out = {}
+            for key, item in document.items():
+                out[key] = item
+                if key == "mrz":
+                    out["mrz_check"] = value
+            if "mrz_check" not in out:
+                out["mrz_check"] = value
+            data["document"] = out
     return d
 
 

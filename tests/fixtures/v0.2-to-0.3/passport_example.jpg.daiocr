@@ -115,6 +115,17 @@
       "expiry_date": "2034-01-09",
       "is_expired": false,
       "mrz": "P<D<<MUSTERMANN<<ERIKA<<<<<<<<<<<<<<<<<<<<<<\nC000000000D<<6408125F3401093<<<<<<<<<<<<<<<0",
+      "mrz_check": {
+        "format": "TD3",
+        "check_digits": "invalid",
+        "failed_checks": [
+          "document_number",
+          "expiry_date",
+          "composite"
+        ],
+        "visual_zone": "not_compared",
+        "mismatched_fields": []
+      },
       "driving_categories": []
     },
     "holder": {

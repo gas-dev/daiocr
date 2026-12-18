@@ -117,6 +117,7 @@
       "expiry_date": "2025-06-30",
       "is_expired": true,
       "mrz": null,
+      "mrz_check": null,
       "driving_categories": [
         {
           "category": "AM",

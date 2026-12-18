@@ -465,7 +465,14 @@ Every entry has **all three fields**:
     "issue_date": "2021-03-15",
     "expiry_date": "2031-03-12",
     "is_expired": false,                // computed at processing date
-    "mrz": "C<ITACA12345AB...",         // raw MRZ line(s), if present
+    "mrz": "C<ITACA12345AB...",         // raw MRZ line(s), if present (also when its check digits fail)
+    "mrz_check": {                       // null when mrz is null; required when an MRZ is present (§6.1)
+      "format": "TD1",                   // TD1 | TD2 | TD3 | other
+      "check_digits": "valid",           // valid | invalid: every ICAO 9303 check digit recomputed
+      "failed_checks": [],               // document_number | birth_date | expiry_date | optional_data | composite
+      "visual_zone": "match",            // match | mismatch | not_compared: MRZ values vs the printed (visual) data
+      "mismatched_fields": []            // number | birth_date | expiry_date | surname | sex
+    },
     "driving_categories": []            // driving licence only: [{ "category": "B", "issue_date": "..." | null, "expiry_date": "..." | null }]
   },
   "holder": {
@@ -488,6 +495,29 @@ Every entry has **all three fields**:
   "additional_fields": {}                // other readable data not covered by the profile (see §8.4)
 }
 ```
+
+
+### 6.1 Machine-readable zone (`mrz`, `mrz_check`)
+
+When the document shows a machine-readable zone (passports, identity cards, residence permits; ICAO Doc 9303),
+`data.document.mrz` holds its lines as read, one per row, **also when its check digits fail**, and
+`data.document.mrz_check` holds the result of the check. Without an MRZ both are `null`.
+
+- `format`: `TD1` (3 × 30 characters, ID cards), `TD2` (2 × 36), `TD3` (2 × 44, passports), `other` when the
+  lines do not have one of these shapes.
+- `check_digits`: `valid` when every check digit (document number, birth date, expiry date, optional data when
+  present, composite) is correct; otherwise `invalid`, and `failed_checks` lists the failing ones.
+- `visual_zone`: comparison of the MRZ values with the values in `data.document` / `data.holder`, which come from
+  the printed (visual) zone of the scan: `match` when every compared field agrees, `mismatch` when at least one
+  differs (listed in `mismatched_fields`), `not_compared` when the check digits fail or there is nothing to compare.
+  Compared fields: `number`, `birth_date`, `expiry_date` (two-digit year in the MRZ), `surname` (the MRZ may
+  truncate it: the printed surname must start with it), `sex`.
+
+`check_digits: valid` with `visual_zone: match` means the identity data of the file are confirmed by two
+independent readings of the same document; any other combination tells the reader to check the scan.
+The check is deterministic: a reader can recompute it from `mrz` and `data` alone (reference implementation:
+`daiocr.mrz.check` in the Python connector). Producers that compare with the printed text of the scan rather than
+with `data` may report `mismatch` for a value they then corrected in `data`; they add an `MRZ_MISMATCH` warning.
 
 ---
 

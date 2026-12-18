@@ -105,7 +105,11 @@ List every **relevant** person and organization in `key_entities`, whatever the 
 - `is_primary: true` for the main subject(s) — none, one or several.
 
 ### Step 5 — Structured data
-- `identity_document` → fill `data` as in SPEC §6 (document, holder, additional_fields);
+- `identity_document` → fill `data` as in SPEC §6 (document, holder, additional_fields). If the document has a
+  machine-readable zone, copy its lines into `data.document.mrz` (one per row, as read, even if they look wrong)
+  and fill `data.document.mrz_check` as in SPEC §6.1: recompute every check digit (weights 7-3-1, A=10…Z=35,
+  "<"=0) and compare number, birth date, expiry date, surname and sex with the printed data. Without an MRZ both
+  are `null`;
 - `company_registry_extract` → fill `data` as in SPEC §7 (company, registry, officers, shareholders, additional_fields);
   `activity_description` at most **300 words**, in `generated_language`;
 - `other`, `unknown`, `multiple_documents` → `data` = `null`.

@@ -170,7 +170,7 @@ public class DaiocrTests
     public void Legacy_01_files_are_read_and_converted(string name)
     {
         var doc = DaiocrFiles.Load(Fixture01(name));
-        Assert.Equal("0.2", doc.DaiocrVersion);
+        Assert.Equal(DaiocrMigration.CurrentVersion, doc.DaiocrVersion);
         Assert.Equal("0.1", doc.OriginalVersion);
         Assert.All(ProcessingSteps.Names, n => Assert.Contains(doc.Step(n).Status, new[] { "unknown", "not_applicable" }));
         Assert.DoesNotContain(DaiocrValidator.Validate(doc), i => i.IsError);
@@ -182,7 +182,7 @@ public class DaiocrTests
         Assert.True(JsonNode.DeepEquals(migrated, DaiocrMigration.Migrate(migrated)));   // idempotent
 
         // identical to the reference conversion shared with the Python connector
-        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.2", name);
+        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.3", name);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(golden)), migrated), "differs from " + golden);
     }
 
@@ -235,5 +235,22 @@ public class DaiocrTests
             Assert.Null(DaiocrMigration.MigrateFile(target));
         }
         finally { Directory.Delete(dir, true); }
+    }
+    // ------------------------------------------------------------------ 0.3: MRZ check
+    [Fact]
+    public void Mrz_check_digits_and_visual_zone()
+    {
+        Assert.Equal("8", DaiocrMrz.CheckDigit("XX1234567"));
+        var doc = DaiocrFiles.Load(Ex("passport_example.jpg.daiocr"));
+        var raw = (JsonObject)JsonNode.Parse(File.ReadAllText(Ex("passport_example.jpg.daiocr")))!;
+        var document = (JsonObject)raw["data"]!["document"]!;
+        var holder = (JsonObject)raw["data"]!["holder"]!;
+        var check = DaiocrMrz.Check((string?)document["mrz"], document, holder)!;
+        Assert.Equal("valid", (string?)check["check_digits"]);
+        Assert.Equal("match", (string?)check["visual_zone"]);
+        Assert.True(JsonNode.DeepEquals(document["mrz_check"], check));
+        holder["birth_date"] = "1964-08-13";
+        Assert.Equal("mismatch", (string?)DaiocrMrz.Check((string?)document["mrz"], document, holder)!["visual_zone"]);
+        Assert.Null(DaiocrMrz.Check(null, document, holder));
     }
 }

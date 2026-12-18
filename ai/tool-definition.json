@@ -991,6 +991,7 @@
               "expiry_date",
               "is_expired",
               "mrz",
+              "mrz_check",
               "driving_categories"
             ],
             "properties": {
@@ -1043,6 +1044,9 @@
                   "null"
                 ]
               },
+              "mrz_check": {
+                "$ref": "#/$defs/mrz_check"
+              },
               "driving_categories": {
                 "type": "array",
                 "items": {
@@ -1067,7 +1071,28 @@
                 }
               }
             },
-            "additionalProperties": false
+            "additionalProperties": false,
+            "if": {
+              "properties": {
+                "mrz": {
+                  "type": "string"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "mrz_check": {
+                  "type": "object"
+                }
+              }
+            },
+            "else": {
+              "properties": {
+                "mrz_check": {
+                  "type": "null"
+                }
+              }
+            }
           },
           "holder": {
             "type": "object",
@@ -1494,6 +1519,70 @@
           },
           "additional_fields": {
             "type": "object"
+          }
+        },
+        "additionalProperties": false
+      },
+      "mrz_check": {
+        "description": "Result of the machine-readable zone check (ICAO Doc 9303). null when data.document.mrz is null; an object whenever an MRZ is present.",
+        "type": [
+          "object",
+          "null"
+        ],
+        "required": [
+          "format",
+          "check_digits",
+          "failed_checks",
+          "visual_zone",
+          "mismatched_fields"
+        ],
+        "properties": {
+          "format": {
+            "enum": [
+              "TD1",
+              "TD2",
+              "TD3",
+              "other"
+            ]
+          },
+          "check_digits": {
+            "enum": [
+              "valid",
+              "invalid"
+            ]
+          },
+          "failed_checks": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "document_number",
+                "birth_date",
+                "expiry_date",
+                "optional_data",
+                "composite"
+              ]
+            }
+          },
+          "visual_zone": {
+            "enum": [
+              "match",
+              "mismatch",
+              "not_compared"
+            ]
+          },
+          "mismatched_fields": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "number",
+                "birth_date",
+                "expiry_date",
+                "surname",
+                "sex"
+              ]
+            }
           }
         },
         "additionalProperties": false
