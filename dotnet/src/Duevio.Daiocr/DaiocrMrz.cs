@@ -43,6 +43,11 @@ namespace Duevio.Daiocr
         private static Parsed? Parse(string mrz)
         {
             var rows = mrz.Split('\n').Select(r => Regex.Replace(r, @"\s+", "")).Where(r => r.Length > 0).ToList();
+            // Name rows carry no check digit: trailing "<" fillers the reader dropped are restored.
+            if (rows.Count == 3 && rows[0].Length == 30 && rows[1].Length == 30 && rows[2].Length >= 25 && rows[2].Length < 30)
+                rows[2] = rows[2].PadRight(30, '<');
+            if (rows.Count == 2 && (rows[1].Length == 36 || rows[1].Length == 44) && rows[0].Length >= rows[1].Length - 8 && rows[0].Length < rows[1].Length)
+                rows[0] = rows[0].PadRight(rows[1].Length, '<');
             if (rows.Count == 3 && rows.All(r => r.Length == 30))
             {
                 string a = rows[0], b = rows[1], c = rows[2];

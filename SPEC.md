@@ -504,7 +504,8 @@ When the document shows a machine-readable zone (passports, identity cards, resi
 `data.document.mrz_check` holds the result of the check. Without an MRZ both are `null`.
 
 - `format`: `TD1` (3 × 30 characters, ID cards), `TD2` (2 × 36), `TD3` (2 × 44, passports), `other` when the
-  lines do not have one of these shapes.
+  lines do not have one of these shapes. Trailing `<` fillers missing from a name row (which has no check digit) are restored
+  before checking.
 - `check_digits`: `valid` when every check digit (document number, birth date, expiry date, optional data when
   present, composite) is correct; otherwise `invalid`, and `failed_checks` lists the failing ones.
 - `visual_zone`: comparison of the MRZ values with the values in `data.document` / `data.holder`, which come from

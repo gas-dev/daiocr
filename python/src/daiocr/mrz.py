@@ -32,6 +32,11 @@ def _ok(field: str, digit: str) -> bool:
 def parse(mrz: str) -> Optional[Dict[str, Any]]:
     """Split a raw MRZ (one line per row) into its fields and check results. None if it is not TD1, TD2 or TD3."""
     rows = [re.sub(r"\s+", "", r) for r in (mrz or "").splitlines() if r.strip()]
+    # Name rows carry no check digit: trailing "<" fillers the reader dropped are restored.
+    if len(rows) == 3 and len(rows[0]) == len(rows[1]) == 30 and 25 <= len(rows[2]) < 30:
+        rows[2] = rows[2].ljust(30, "<")
+    if len(rows) == 2 and len(rows[1]) in (36, 44) and len(rows[1]) - 8 <= len(rows[0]) < len(rows[1]):
+        rows[0] = rows[0].ljust(len(rows[1]), "<")
     if len(rows) == 3 and all(len(r) == 30 for r in rows):
         a, b, c = rows
         number, number_cd, optional1 = a[5:14], a[14], a[15:30]
