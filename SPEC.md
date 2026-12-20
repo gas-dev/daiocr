@@ -1,11 +1,11 @@
 # Duevio AI OCR — `.daiocr` File Format Specification
 
-**Version:** 0.2
+**Version:** 0.3
 **Status:** **beta** — usable, but may still change. The first stable version will be explicitly marked as *stable* (see [VERSIONING.md](VERSIONING.md)).
-**Date:** 2026-12-09
-**Previous versions:** [0.1](spec/archive/SPEC-0.1.md) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md)
+**Date:** 2026-12-14
+**Previous versions:** [0.1](spec/archive/SPEC-0.1.md), 0.2 (tag `v0.2-beta`) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md), [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md)
 **Editor:** Duevio AI Department
-**Schema:** [`schema/daiocr-0.2.schema.json`](schema/daiocr-0.2.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
+**Schema:** [`schema/daiocr-0.3.schema.json`](schema/daiocr-0.3.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
 
 ---
 
@@ -241,7 +241,7 @@ Example (`"en"`): *"Italian electronic identity card of Mario Rossi, born in Mil
 | `category` | Description | Section |
 |---|---|---|
 | `identity_document` | A person's identity document | §6 |
-| `company_registry_extract` | Company registry extract (e.g. Italian visura camerale) | §7 |
+| `company_registry_extract` | Company document from a register or filed with it: registry extract (e.g. Italian visura camerale), beneficial ownership extract, articles of association | §7 |
 | `other` | The type is recognized but has no data profile yet (e.g. contract, newspaper article, invoice). `subtype` is a free English `snake_case` name (`contract`, `newspaper_article`, `invoice`…); `data` = `null` | — |
 | `unknown` | The type cannot be recognized; `subtype` = `null`, `data` = `null` | — |
 | `multiple_documents` | The file contains **two or more** documents (e.g. identity card + registry extract scanned together); `subtype` = `null`, `data` = `null`, the documents are listed in `documents` | §5.4.1 |
@@ -311,7 +311,7 @@ without parsing names.
 |---|---|
 | 0 | `unknown` |
 | 1000–1999 | `identity_document` (1001 passport, 1002 identity card, 1003 driving licence, 1004 residence permit, 1999 other) |
-| 2000–2999 | `company_registry_extract` (2001 registry extract, 2002 beneficial ownership extract, 2999 other) |
+| 2000–2999 | `company_registry_extract` (2001 registry extract, 2002 beneficial ownership extract, 2003 articles of association, 2999 other) |
 | 3000–7999 | reserved for future categories (invoices, financial statements…) |
 | 8000 | `multiple_documents` |
 | 9000–9999 | `other` (9000 = subtype not in the registry, 9001 contract, 9002 newspaper article…) |
@@ -445,11 +445,22 @@ Every entry has **all three fields**:
 
 | `type_id` | `subtype` | Examples |
 |---|---|---|
-| 1001 | `passport` | Passport |
+| 1001 | `passport` | Passport (ICAO TD3 MRZ) |
 | 1002 | `identity_card` | Identity card (paper or electronic), Italian carta d'identità, German Personalausweis, French CNI… |
 | 1003 | `driving_licence` | Driving licence (EU model) |
-| 1004 | `residence_permit` | Residence permit |
+| 1004 | `residence_permit` | Residence permit or residence document: permits of third-country nationals (EU uniform format), registration certificates, residence cards and permanent residence documents of Union citizens and their family members (Directive 2004/38/EC), Withdrawal Agreement residence documents. Permesso di soggiorno (IT), Aufenthaltstitel (DE), Titre de séjour (FR), Dokument ta' residenza (MT)… — full list in the registry |
+| 1005 | `tax_id_card` | Tax identification card (Italian tessera sanitaria / codice fiscale). When it shares a file with a primary identity document, the file is classified as the primary document |
 | 1999 | `other_identity` | Other identity document |
+
+**Classification by the printed title.** The subtype is decided by the title printed on the document, in any of its
+languages (local names in the registry), not by single words of the field labels:
+- a card titled as a residence permit or residence document is `residence_permit` (1004), also when it prints an
+  "identity document number" or when the producer first read it as an identity card;
+- a bare "residence", "residenza", "domicile", "Wohnort", "prebivališče"… is the label of the holder's address on many
+  identity cards and decides nothing;
+- when the file prints both the title of a national identity card and that of a residence document, the identity card
+  prevails (rule for identity scans, 1005);
+- for documents of states without a registry entry, the producer relies on the printed title and the MRZ alone.
 
 **`data` structure** — **identical for all subtypes**; fields a given document does not show stay `null`.
 
@@ -464,7 +475,14 @@ Every entry has **all three fields**:
     "issue_date": "2021-03-15",
     "expiry_date": "2031-03-12",
     "is_expired": false,                // computed at processing date
-    "mrz": "C<ITACA12345AB...",         // raw MRZ line(s), if present
+    "mrz": "C<ITACA12345AB...",         // raw MRZ line(s), if present (also when its check digits fail)
+    "mrz_check": {                       // null when mrz is null; required when an MRZ is present (§6.1)
+      "format": "TD1",                   // TD1 | TD2 | TD3 | other
+      "check_digits": "valid",           // valid | invalid: every ICAO 9303 check digit recomputed
+      "failed_checks": [],               // document_number | birth_date | expiry_date | optional_data | composite
+      "visual_zone": "match",            // match | mismatch | not_compared: MRZ values vs the printed (visual) data
+      "mismatched_fields": []            // number | birth_date | expiry_date | surname | sex
+    },
     "driving_categories": []            // driving licence only: [{ "category": "B", "issue_date": "..." | null, "expiry_date": "..." | null }]
   },
   "holder": {
@@ -488,6 +506,34 @@ Every entry has **all three fields**:
 }
 ```
 
+
+### 6.1 Machine-readable zone (`mrz`, `mrz_check`)
+
+When the document shows a machine-readable zone (passports, identity cards, residence permits; ICAO Doc 9303),
+`data.document.mrz` holds its lines as read, one per row, **also when its check digits fail**, and
+`data.document.mrz_check` holds the result of the check. Without an MRZ both are `null`.
+
+- `format`: `TD1` (3 × 30 characters, ID cards), `TD2` (2 × 36), `TD3` (2 × 44, passports), `other` when the
+  lines do not have one of these shapes. Trailing `<` fillers missing from a name row (which has no check digit) are restored
+  before checking.
+- `check_digits`: `valid` when every check digit (document number, birth date, expiry date, optional data when
+  present, composite) is correct; otherwise `invalid`, and `failed_checks` lists the failing ones.
+- `visual_zone`: comparison of the MRZ values with the values in `data.document` / `data.holder`, which come from
+  the printed (visual) zone of the scan: `match` when every compared field agrees, `mismatch` when at least one
+  differs (listed in `mismatched_fields`), `not_compared` when the check digits fail or there is nothing to compare.
+  Compared fields: `number`, `birth_date`, `expiry_date` (two-digit year in the MRZ), `surname` (the MRZ may
+  truncate it: the printed surname must start with it), `sex`.
+
+`check_digits: valid` with `visual_zone: match` means the identity data of the file are confirmed by two
+independent readings of the same document; any other combination tells the reader to check the scan.
+The check is deterministic: a reader can recompute it from `mrz` and `data` alone (reference implementation:
+`daiocr.mrz.check` in the Python connector). Producers that compare with the printed text of the scan rather than
+with `data` may report `mismatch` for a value they then corrected in `data`; they add an `MRZ_MISMATCH` warning.
+
+*Recommendation (not a conformance rule).* A field whose value equals the MRZ, when `check_digits` is `valid`, is
+confirmed by the check digits: producers should not add a `NOTE` warning asking to check it (document number, names,
+birth date, expiry date, sex, and identifiers equal to the MRZ optional data). Other warnings on the field stay.
+
 ---
 
 ## 7. Category `company_registry_extract`
@@ -496,8 +542,9 @@ Every entry has **all three fields**:
 
 | `type_id` | `subtype` | Examples |
 |---|---|---|
-| 2001 | `registry_extract` | Visura camerale (IT), Handelsregisterauszug (DE), Extrait Kbis (FR), Companies House filing (UK), Nota simple mercantil (ES) |
+| 2001 | `registry_extract` | Extract from the business register of any European country: Visura camerale (IT), Handelsregisterauszug (DE, CH), Firmenbuchauszug (AT), Extrait Kbis (FR), Uittreksel KvK (NL), Nota simple mercantil (ES), Certidão permanente (PT), Companies House (GB), CRO (IE), MBR company details (MT), Odpis z KRS (PL)… — full list in the registry |
 | 2002 | `beneficial_ownership_extract` | Beneficial ownership register extract |
+| 2003 | `articles_of_association` | Deed of incorporation and/or articles: Atto costitutivo / Statuto (IT), Gesellschaftsvertrag / Satzung (DE), Statuts (FR), Escritura de constitución / Estatutos (ES), Memorandum and Articles of Association (GB, IE, MT, CY)… Used like a registry extract in AML checks, but it is the company's constitutional document: its data (name, registered office, capital, shareholders, directors) are those **at the date of the deed** and may no longer be current |
 | 2999 | `other_company_document` | Other company registry document |
 
 **`data` structure**
@@ -690,9 +737,10 @@ structured and therefore easier to copy and index. Consequently:
 | Version | Status | Content |
 |---|---|---|
 | 0.1 | beta, superseded | Common structure, `identity_document`, `company_registry_extract`, multiple documents, registry |
-| **0.2** | **beta, current** | Processing steps with per-step engines, strict conformance (every key always present), warnings as objects |
-| 0.3 | planned | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
-| 0.4 | planned | Contracts, notarial deeds, powers of attorney |
+| 0.2 | beta, superseded | Processing steps with per-step engines, strict conformance (every key always present), warnings as objects |
+| **0.3** | **beta, current** | Company subtype `articles_of_association` (2003); European local names for registry extracts |
+| 0.4 | planned | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
+| 0.5 | planned | Contracts, notarial deeds, powers of attorney |
 | 1.0 | planned — **first stable** | Stable specification and schema; from then on only backward-compatible changes within 1.x |
 
 ---

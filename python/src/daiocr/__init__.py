@@ -48,7 +48,7 @@ from .migrate import CURRENT_VERSION, SUPPORTED_VERSIONS, migrate, migrate_file,
 from . import ai
 
 SPEC_VERSION = CURRENT_VERSION
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "DaiocrFile", "DocumentType", "DocumentPart", "Identifier", "Affiliation", "Person",

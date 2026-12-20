@@ -3,7 +3,39 @@
 All format versions `0.x` are **beta**; the first stable version will be explicitly marked *stable*
 (see [VERSIONING.md](VERSIONING.md)). New implementations should write the latest version.
 
-## 0.2 — 2026-12-09 (beta, current)
+## 0.3 — 2026-12-14 (beta, current)
+
+Backward compatible: every 0.2 file converts to 0.3 without losing data; the conversion updates `daiocr_version`
+and, for identity documents, adds `data.document.mrz_check` computed from `mrz`. Analysis: [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md).
+
+### Added
+- Document type **2003 `articles_of_association`** (category `company_registry_extract`): deed of incorporation and/or
+  articles of association (atto costitutivo / statuto, Gesellschaftsvertrag / Satzung, statuts, Memorandum and Articles
+  of Association…). In AML checks it is often used like a registry extract, but it is a different document: its data
+  are those at the date of the deed.
+- Document type **1005 `tax_id_card`** (category `identity_document`): card carrying the holder's personal tax
+  number (Italian tessera sanitaria / tessera del codice fiscale). Rule for identity scans: a primary identity
+  document together with other identity-type documents of the same person is not a bundle (8000); the file is
+  classified as the primary document (identity card first), the others are ignored and only mentioned in the summary.
+- Field **`data.document.mrz_check`** (SPEC §6.1): result of the MRZ check — format, check digits valid or
+  invalid with the failing ones, and comparison of the MRZ with the printed data (`match` / `mismatch` /
+  `not_compared`). `mrz` is now written also when its check digits fail. Lets a reader judge the reliability of
+  the identity data from the .daiocr file alone. Reference implementation: `daiocr.mrz` (Python).
+- Local names of registry extracts (2001) for the European countries; local names of 2003.
+- Local names of passports (1001), identity cards (1002) and residence documents (1004) for the EU, EEA and
+  Switzerland. 1004 now explicitly covers the residence documents of Union citizens and their family members
+  (Directive 2004/38/EC) and those of the Withdrawal Agreement, not only permits of third-country nationals.
+- SPEC §6: identity documents are classified by the printed title (a bare "residence" / "domicile" is an address
+  label); identity card prevails over a residence document in the same file. SPEC §6.1: recommendation not to add
+  `NOTE` warnings on fields confirmed by a valid MRZ.
+- Registry `registry_version` 3, `spec_version` 0.3. Schema `schema/daiocr-0.3.schema.json`.
+- Reference conversions `tests/fixtures/v0.1-to-0.3/`, `tests/fixtures/v0.2-to-0.3/`; legacy files `tests/fixtures/v0.2/`.
+
+### Changed
+- Connectors: Python and .NET 0.3.0 write 0.3 and convert 0.1 and 0.2 files.
+- Roadmap: the content planned for 0.3 moves to 0.4, the content planned for 0.4 moves to 0.5.
+
+## 0.2 — 2026-12-09 (beta)
 
 Breaking release (allowed in beta). Full analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md).
 

@@ -175,9 +175,9 @@ def test_legacy_01_files_are_read_and_migrated(path):
     assert raw["daiocr_version"] == "0.1"
     assert errors(daiocr.validate(raw)) == []                     # valid against the 0.1 schema
     doc = daiocr.load(path)                                       # converted in memory
-    assert doc.version == "0.2" and doc.original_version == "0.1"
+    assert doc.version == daiocr.CURRENT_VERSION and doc.original_version == "0.1"
     migrated = daiocr.migrate(raw)
-    assert errors(daiocr.validate(migrated)) == []                # valid against the 0.2 schema
+    assert errors(daiocr.validate(migrated)) == []                # valid against the current schema
     for name, step in migrated["processing"]["steps"].items():
         assert step["status"] in ("unknown", "not_applicable")    # never invented
     assert raw["summary"] == migrated["summary"] and raw["pages"][0]["text"] == migrated["pages"][0]["text"]
@@ -190,7 +190,7 @@ def test_migrate_file_keeps_history(tmp_path):
     target.write_text(legacy.read_text(encoding="utf-8"), encoding="utf-8")
     out = daiocr.migrate_file(target)
     assert out == target
-    assert json.loads(target.read_text(encoding="utf-8"))["daiocr_version"] == "0.2"
+    assert json.loads(target.read_text(encoding="utf-8"))["daiocr_version"] == daiocr.CURRENT_VERSION
     old = daiocr.history_files(target)
     assert [h.name for h in old] == [legacy.name + ".old1"]
     assert json.loads(old[0].read_text(encoding="utf-8"))["daiocr_version"] == "0.1"
@@ -245,3 +245,56 @@ def test_assemble_partial_run():
     assert steps["summary"]["status"] == "completed" and steps["summary"]["engine"]["name"] == "m"
     assert steps["key_entities"]["status"] == "not_performed" and steps["data"]["status"] == "not_performed"
     assert errors(daiocr.validate(doc)) == []
+
+
+# ---------------------------------------------------------------------- 0.3: articles of association
+FIXTURES_02 = sorted((EXAMPLES.parent / "tests" / "fixtures" / "v0.2").glob("*.daiocr"))
+
+
+@pytest.mark.parametrize("path", FIXTURES_02, ids=lambda p: p.name)
+def test_legacy_02_files_migrate_by_version_and_mrz_check(path):
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert raw["daiocr_version"] == "0.2" and errors(daiocr.validate(raw)) == []
+    migrated = daiocr.migrate(raw)
+    assert migrated["daiocr_version"] == "0.3" and errors(daiocr.validate(migrated)) == []
+    if isinstance(migrated.get("data"), dict) and isinstance(migrated["data"].get("document"), dict):
+        migrated = copy.deepcopy(migrated)
+        assert "mrz_check" in migrated["data"]["document"]
+        del migrated["data"]["document"]["mrz_check"]       # the only field 0.3 adds
+    assert {k: v for k, v in migrated.items() if k != "daiocr_version"} == {k: v for k, v in raw.items() if k != "daiocr_version"}
+
+
+def test_articles_of_association_type():
+    reg = daiocr.registry()
+    assert reg.type_id_for("company_registry_extract", "articles_of_association") == 2003
+    doc = json.loads((EXAMPLES / "registry_extract_example.pdf.daiocr").read_text(encoding="utf-8"))
+    doc["document_type"].update({"type_id": 2003, "subtype": "articles_of_association", "label": "Atto costitutivo"})
+    assert errors(daiocr.validate(doc)) == []
+    old = copy.deepcopy(doc); old["daiocr_version"] = "0.2"
+    assert errors(daiocr.validate(old)) != []                      # the frozen 0.2 schema does not know the subtype
+
+
+# ---------------------------------------------------------------- 0.3: MRZ check
+def test_mrz_check_digits_and_visual_zone():
+    import json
+    from daiocr import mrz
+    assert mrz.check_digit("XX1234567") == "8"
+    doc = json.loads((EXAMPLES / "passport_example.jpg.daiocr").read_text(encoding="utf-8"))
+    document, holder = doc["data"]["document"], doc["data"]["holder"]
+    result = mrz.check(document["mrz"], document, holder)
+    assert result == document["mrz_check"]
+    assert result["check_digits"] == "valid" and result["visual_zone"] == "match"
+    assert mrz.check(document["mrz"], document, {**holder, "birth_date": "1964-08-13"})["mismatched_fields"] == ["birth_date"]
+    broken = document["mrz"][:-1] + "1"
+    assert mrz.check(broken, document, holder)["failed_checks"] == ["composite"]
+    assert mrz.check(None, document, holder) is None
+
+
+def test_migration_adds_mrz_check():
+    import json
+    from daiocr.migrate import migrate
+    old = json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.2" / "passport_example.jpg.daiocr").read_text(encoding="utf-8"))
+    new = migrate(old)
+    keys = list(new["data"]["document"])
+    assert keys[keys.index("mrz") + 1] == "mrz_check"
+    assert new["data"]["document"]["mrz_check"]["format"] == "TD3"

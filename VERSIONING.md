@@ -1,7 +1,7 @@
 # Versioning and compatibility policy
 
 > **TL;DR**
-> - Current format version: **0.2 — beta**. Every `0.x` version is beta. The first stable version will be
+> - Current format version: **0.3 — beta**. Every `0.x` version is beta. The first stable version will be
 >   **explicitly declared "stable"**; until then, the format may still change.
 > - **New implementations must write the latest version** and should be able to read every published version.
 > - Every version ships with a frozen JSON Schema, a migration from the previous version and a written

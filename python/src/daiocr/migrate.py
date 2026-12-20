@@ -2,7 +2,7 @@
 
 The conversion is deterministic and never invents data: information that the older version did not record
 is written as ``unknown`` (step statuses) or ``null`` (fields that did not exist). See
-``docs/compatibility/0.1-to-0.2.md`` for the field-by-field analysis.
+``docs/compatibility/0.1-to-0.2.md`` and ``docs/compatibility/0.2-to-0.3.md`` for the field-by-field analysis.
 """
 
 from __future__ import annotations
@@ -11,8 +11,8 @@ import copy
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
-CURRENT_VERSION = "0.2"
-SUPPORTED_VERSIONS = ("0.1", "0.2")
+CURRENT_VERSION = "0.3"
+SUPPORTED_VERSIONS = ("0.1", "0.2", "0.3")
 STEP_NAMES = ("ocr", "classification", "summary", "key_entities", "data")
 NO_PROFILE_CATEGORIES = ("other", "unknown", "multiple_documents")
 MIGRATION_NOTE = "Converted from daiocr 0.1: step status not recorded in the original file"
@@ -92,7 +92,29 @@ def _from_0_1(doc: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
-_MIGRATIONS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {"0.1": _from_0_1}
+def _from_0_2(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """0.3 adds document subtypes and data.document.mrz_check, computed from the MRZ already in the file."""
+    from .mrz import check
+
+    d = copy.deepcopy(doc)
+    d["daiocr_version"] = "0.3"
+    data = d.get("data")
+    if (d.get("document_type") or {}).get("category") == "identity_document" and isinstance(data, dict):
+        document = data.get("document")
+        if isinstance(document, dict):
+            value = check(document.get("mrz"), document, data.get("holder"))
+            out = {}
+            for key, item in document.items():
+                out[key] = item
+                if key == "mrz":
+                    out["mrz_check"] = value
+            if "mrz_check" not in out:
+                out["mrz_check"] = value
+            data["document"] = out
+    return d
+
+
+_MIGRATIONS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {"0.1": _from_0_1, "0.2": _from_0_2}
 
 
 def migrate(doc: Dict[str, Any], target: str = CURRENT_VERSION) -> Dict[str, Any]:

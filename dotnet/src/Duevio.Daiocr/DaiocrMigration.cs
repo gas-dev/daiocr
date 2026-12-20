@@ -10,12 +10,12 @@ namespace Duevio.Daiocr
     /// <summary>
     /// Conversion of older .daiocr versions to the current one. Deterministic and never invents data:
     /// what the older version did not record becomes "unknown" (step status) or null (new fields).
-    /// Field-by-field analysis: docs/compatibility/0.1-to-0.2.md.
+    /// Field-by-field analysis: docs/compatibility/0.1-to-0.2.md, docs/compatibility/0.2-to-0.3.md.
     /// </summary>
     public static class DaiocrMigration
     {
-        public const string CurrentVersion = "0.2";
-        public static readonly IReadOnlyList<string> SupportedVersions = new[] { "0.1", "0.2" };
+        public const string CurrentVersion = "0.3";
+        public static readonly IReadOnlyList<string> SupportedVersions = new[] { "0.1", "0.2", "0.3" };
         public const string MigrationNote = "Converted from daiocr 0.1: step status not recorded in the original file";
         private static readonly string[] NoProfileCategories = { "other", "unknown", "multiple_documents" };
 
@@ -25,7 +25,8 @@ namespace Duevio.Daiocr
             var doc = (JsonObject)document.DeepClone();
             string? version = (string?)doc["daiocr_version"];
             if (version == CurrentVersion) return doc;
-            if (version == "0.1") return From01(doc);
+            if (version == "0.1") { doc = From01(doc); version = "0.2"; }
+            if (version == "0.2") return From02(doc);
             throw new NotSupportedException($"cannot convert daiocr '{version}' to {CurrentVersion}");
         }
 
@@ -54,6 +55,29 @@ namespace Duevio.Daiocr
         {
             if (obj == null) return;
             foreach (var k in keys) if (!obj.ContainsKey(k)) obj[k] = null;
+        }
+
+        /// <summary>0.3 adds document subtypes and data.document.mrz_check, computed from the MRZ already in the file.</summary>
+        private static JsonObject From02(JsonObject d)
+        {
+            d["daiocr_version"] = "0.3";
+            if ((string?)d["document_type"]?["category"] == "identity_document"
+                && d["data"] is JsonObject data && data["document"] is JsonObject document)
+            {
+                string? mrz = document["mrz"] is JsonValue m && m.TryGetValue<string>(out var s) ? s : null;
+                var check = DaiocrMrz.Check(mrz, document, data["holder"] as JsonObject);
+                var ordered = new JsonObject();
+                foreach (var key in document.Select(p => p.Key).ToList())
+                {
+                    var value = document[key];
+                    document.Remove(key);
+                    ordered[key] = value;
+                    if (key == "mrz") ordered["mrz_check"] = check;
+                }
+                if (!ordered.ContainsKey("mrz_check")) ordered["mrz_check"] = check;
+                data["document"] = ordered;
+            }
+            return d;
         }
 
         private static JsonObject From01(JsonObject d)

@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.2",
+  "daiocr_version": "0.3",
   "source": {
     "file_name": "id_card_example.pdf",
     "mime_type": "application/pdf",
@@ -122,6 +122,7 @@
       "expiry_date": "2031-03-12",
       "is_expired": false,
       "mrz": null,
+      "mrz_check": null,
       "driving_categories": []
     },
     "holder": {

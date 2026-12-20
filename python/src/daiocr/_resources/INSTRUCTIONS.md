@@ -1,4 +1,4 @@
-# Instructions for AI models — writing a `.daiocr` file (format version 0.2, beta)
+# Instructions for AI models — writing a `.daiocr` file (format version 0.3, beta)
 
 > **Audience:** a language model (LLM) that receives the OCR text of a scanned document and must produce
 > its `.daiocr` sidecar. Load this file as the system prompt, or point your agent to it.
@@ -15,7 +15,7 @@ You receive:
 - the value of `generated_language` (ISO 639-1, e.g. `it`, `en`), chosen by the operator.
 
 You return **one JSON object** with the content blocks of a `.daiocr` file
-(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.2.schema.json`).
+(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.3.schema.json`).
 The blocks `daiocr_version`, `source` and `processing` describe the file and the run: the calling program fills them in
 (file name, size, hash, page count, timestamp, revision, and the status and engine of every step). Never produce them
 yourself and never invent a hash, a size or a date.
@@ -54,6 +54,14 @@ registry extract), it is a bundle:
 - every page belongs to exactly one document; a blank page goes with the document before it;
 - `data` = `null`.
 
+**Exception — identity scans.** A file that shows a primary identity document (identity card, passport, driving
+licence, residence permit) together with other identity-type documents of the same person (e.g. an Italian
+identity card and the tessera sanitaria / codice fiscale card on the same page) is **not** a bundle:
+- classify it as the primary document, in this order of precedence: identity card, passport, residence permit,
+  driving licence;
+- ignore the other documents completely, as if they were not there: no entities, identifiers or data taken from them;
+- only say in `summary` that the file also contains them (e.g. "Nel file c'è anche la tessera sanitaria.").
+
 Otherwise `documents` = `[]` and continue with step 2.
 
 ### Step 2 — Classify
@@ -64,10 +72,12 @@ Pick the type from the [registry](../registry/README.md) and write **`type_id`, 
 | Passport | 1001 | `identity_document` | `passport` |
 | Identity card | 1002 | `identity_document` | `identity_card` |
 | Driving licence | 1003 | `identity_document` | `driving_licence` |
-| Residence permit | 1004 | `identity_document` | `residence_permit` |
+| Residence permit or residence document (permesso di soggiorno, Aufenthaltstitel, titre de séjour, karta pobytu, residence document of a Union citizen…) — decided by the printed title, even if the card prints an "identity document number"; a bare "residence" / "residenza" is an address label | 1004 | `identity_document` | `residence_permit` |
+| Tax identification card (tessera sanitaria / codice fiscale…), alone in the file | 1005 | `identity_document` | `tax_id_card` |
 | Other identity document | 1999 | `identity_document` | `other_identity` |
-| Company registry extract (visura camerale, Handelsregisterauszug, Kbis…) | 2001 | `company_registry_extract` | `registry_extract` |
+| Company registry extract from any European register (visura camerale, Handelsregisterauszug, Kbis, KvK, Companies House, MBR, KRS…) | 2001 | `company_registry_extract` | `registry_extract` |
 | Beneficial ownership extract | 2002 | `company_registry_extract` | `beneficial_ownership_extract` |
+| Articles of association / deed of incorporation (atto costitutivo, statuto, Satzung, statuts, Memorandum and Articles…) — **not** a registry extract, even when it contains the same data | 2003 | `company_registry_extract` | `articles_of_association` |
 | Other company registry document | 2999 | `company_registry_extract` | `other_company_document` |
 | Contract | 9001 | `other` | `contract` |
 | Newspaper article | 9002 | `other` | `newspaper_article` |
@@ -95,7 +105,11 @@ List every **relevant** person and organization in `key_entities`, whatever the 
 - `is_primary: true` for the main subject(s) — none, one or several.
 
 ### Step 5 — Structured data
-- `identity_document` → fill `data` as in SPEC §6 (document, holder, additional_fields);
+- `identity_document` → fill `data` as in SPEC §6 (document, holder, additional_fields). If the document has a
+  machine-readable zone, copy its lines into `data.document.mrz` (one per row, as read, even if they look wrong)
+  and fill `data.document.mrz_check` as in SPEC §6.1: recompute every check digit (weights 7-3-1, A=10…Z=35,
+  "<"=0) and compare number, birth date, expiry date, surname and sex with the printed data. Without an MRZ both
+  are `null`;
 - `company_registry_extract` → fill `data` as in SPEC §7 (company, registry, officers, shareholders, additional_fields);
   `activity_description` at most **300 words**, in `generated_language`;
 - `other`, `unknown`, `multiple_documents` → `data` = `null`.
