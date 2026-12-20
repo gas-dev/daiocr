@@ -445,12 +445,22 @@ Every entry has **all three fields**:
 
 | `type_id` | `subtype` | Examples |
 |---|---|---|
-| 1001 | `passport` | Passport |
+| 1001 | `passport` | Passport (ICAO TD3 MRZ) |
 | 1002 | `identity_card` | Identity card (paper or electronic), Italian carta d'identità, German Personalausweis, French CNI… |
 | 1003 | `driving_licence` | Driving licence (EU model) |
-| 1004 | `residence_permit` | Residence permit |
+| 1004 | `residence_permit` | Residence permit or residence document: permits of third-country nationals (EU uniform format), registration certificates, residence cards and permanent residence documents of Union citizens and their family members (Directive 2004/38/EC), Withdrawal Agreement residence documents. Permesso di soggiorno (IT), Aufenthaltstitel (DE), Titre de séjour (FR), Dokument ta' residenza (MT)… — full list in the registry |
 | 1005 | `tax_id_card` | Tax identification card (Italian tessera sanitaria / codice fiscale). When it shares a file with a primary identity document, the file is classified as the primary document |
 | 1999 | `other_identity` | Other identity document |
+
+**Classification by the printed title.** The subtype is decided by the title printed on the document, in any of its
+languages (local names in the registry), not by single words of the field labels:
+- a card titled as a residence permit or residence document is `residence_permit` (1004), also when it prints an
+  "identity document number" or when the producer first read it as an identity card;
+- a bare "residence", "residenza", "domicile", "Wohnort", "prebivališče"… is the label of the holder's address on many
+  identity cards and decides nothing;
+- when the file prints both the title of a national identity card and that of a residence document, the identity card
+  prevails (rule for identity scans, 1005);
+- for documents of states without a registry entry, the producer relies on the printed title and the MRZ alone.
 
 **`data` structure** — **identical for all subtypes**; fields a given document does not show stay `null`.
 
@@ -519,6 +529,10 @@ independent readings of the same document; any other combination tells the reade
 The check is deterministic: a reader can recompute it from `mrz` and `data` alone (reference implementation:
 `daiocr.mrz.check` in the Python connector). Producers that compare with the printed text of the scan rather than
 with `data` may report `mismatch` for a value they then corrected in `data`; they add an `MRZ_MISMATCH` warning.
+
+*Recommendation (not a conformance rule).* A field whose value equals the MRZ, when `check_digits` is `valid`, is
+confirmed by the check digits: producers should not add a `NOTE` warning asking to check it (document number, names,
+birth date, expiry date, sex, and identifiers equal to the MRZ optional data). Other warnings on the field stay.
 
 ---
 

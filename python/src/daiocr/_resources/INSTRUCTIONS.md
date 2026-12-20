@@ -72,7 +72,7 @@ Pick the type from the [registry](../registry/README.md) and write **`type_id`, 
 | Passport | 1001 | `identity_document` | `passport` |
 | Identity card | 1002 | `identity_document` | `identity_card` |
 | Driving licence | 1003 | `identity_document` | `driving_licence` |
-| Residence permit | 1004 | `identity_document` | `residence_permit` |
+| Residence permit or residence document (permesso di soggiorno, Aufenthaltstitel, titre de séjour, karta pobytu, residence document of a Union citizen…) — decided by the printed title, even if the card prints an "identity document number"; a bare "residence" / "residenza" is an address label | 1004 | `identity_document` | `residence_permit` |
 | Tax identification card (tessera sanitaria / codice fiscale…), alone in the file | 1005 | `identity_document` | `tax_id_card` |
 | Other identity document | 1999 | `identity_document` | `other_identity` |
 | Company registry extract from any European register (visura camerale, Handelsregisterauszug, Kbis, KvK, Companies House, MBR, KRS…) | 2001 | `company_registry_extract` | `registry_extract` |

@@ -22,6 +22,12 @@ and, for identity documents, adds `data.document.mrz_check` computed from `mrz`.
   `not_compared`). `mrz` is now written also when its check digits fail. Lets a reader judge the reliability of
   the identity data from the .daiocr file alone. Reference implementation: `daiocr.mrz` (Python).
 - Local names of registry extracts (2001) for the European countries; local names of 2003.
+- Local names of passports (1001), identity cards (1002) and residence documents (1004) for the EU, EEA and
+  Switzerland. 1004 now explicitly covers the residence documents of Union citizens and their family members
+  (Directive 2004/38/EC) and those of the Withdrawal Agreement, not only permits of third-country nationals.
+- SPEC §6: identity documents are classified by the printed title (a bare "residence" / "domicile" is an address
+  label); identity card prevails over a residence document in the same file. SPEC §6.1: recommendation not to add
+  `NOTE` warnings on fields confirmed by a valid MRZ.
 - Registry `registry_version` 3, `spec_version` 0.3. Schema `schema/daiocr-0.3.schema.json`.
 - Reference conversions `tests/fixtures/v0.1-to-0.3/`, `tests/fixtures/v0.2-to-0.3/`; legacy files `tests/fixtures/v0.2/`.
 
