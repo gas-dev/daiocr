@@ -827,6 +827,12 @@
           "witness",
           "author",
           "recipient",
+          "secretary",
+          "judicial_representative",
+          "trustee",
+          "settlor",
+          "protector",
+          "beneficiary",
           "mentioned",
           "other"
         ]
@@ -1109,7 +1115,8 @@
               "identifiers",
               "height_cm",
               "eye_color",
-              "marital_status"
+              "marital_status",
+              "protection_status"
             ],
             "properties": {
               "surname": {
@@ -1182,6 +1189,15 @@
                 "items": {
                   "$ref": "#/$defs/country"
                 }
+              },
+              "protection_status": {
+                "enum": [
+                  "stateless",
+                  "refugee",
+                  "subsidiary_protection",
+                  null
+                ],
+                "description": "Status printed on the document (e.g. MRZ nationality XXA stateless, XXB/XXC refugee) or on a residence document; null if none."
               }
             },
             "additionalProperties": false
@@ -1199,6 +1215,8 @@
           "registry",
           "officers",
           "shareholders",
+          "beneficial_owners",
+          "ownership_structure",
           "additional_fields"
         ],
         "properties": {
@@ -1217,7 +1235,9 @@
               "activity_codes",
               "identifiers",
               "share_capital",
-              "contacts"
+              "contacts",
+              "country_of_incorporation",
+              "entity_kind"
             ],
             "properties": {
               "name": {
@@ -1385,6 +1405,21 @@
                   "website"
                 ],
                 "additionalProperties": false
+              },
+              "country_of_incorporation": {
+                "$ref": "#/$defs/country_or_null"
+              },
+              "entity_kind": {
+                "enum": [
+                  "company",
+                  "partnership",
+                  "foundation",
+                  "trust",
+                  "association",
+                  "other",
+                  null
+                ],
+                "description": "Kind of legal entity or arrangement; a trust's place of administration goes in other_offices with type 'administration'."
               }
             },
             "additionalProperties": false
@@ -1427,31 +1462,12 @@
                 "person",
                 "roles",
                 "appointment_date",
-                "term_end"
+                "term_end",
+                "nominee"
               ],
               "properties": {
                 "person": {
-                  "type": "object",
-                  "required": [
-                    "full_name",
-                    "birth_date",
-                    "identifiers"
-                  ],
-                  "properties": {
-                    "full_name": {
-                      "type": "string"
-                    },
-                    "birth_date": {
-                      "$ref": "#/$defs/partial_date"
-                    },
-                    "identifiers": {
-                      "type": "array",
-                      "items": {
-                        "$ref": "#/$defs/identifier"
-                      }
-                    }
-                  },
-                  "additionalProperties": false
+                  "$ref": "#/$defs/party_person"
                 },
                 "roles": {
                   "type": "array",
@@ -1467,6 +1483,13 @@
                     "string",
                     "null"
                   ]
+                },
+                "nominee": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "true when the document says the position is held as nominee"
                 }
               },
               "additionalProperties": false
@@ -1481,7 +1504,8 @@
                 "name",
                 "identifiers",
                 "share_percentage",
-                "share_value"
+                "share_value",
+                "nominee"
               ],
               "properties": {
                 "type": {
@@ -1512,9 +1536,154 @@
                     "number",
                     "null"
                   ]
+                },
+                "nominee": {
+                  "type": [
+                    "boolean",
+                    "null"
+                  ],
+                  "description": "true when the document says the shares are held as nominee"
                 }
               },
               "additionalProperties": false
+            }
+          },
+          "beneficial_owners": {
+            "type": "array",
+            "description": "Beneficial owners as the document states them (AMLR Art. 62(1)(a)-(b)); never inferred from shareholdings.",
+            "items": {
+              "type": "object",
+              "required": [
+                "person",
+                "interest",
+                "since"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "person": {
+                  "$ref": "#/$defs/party_person"
+                },
+                "interest": {
+                  "type": "object",
+                  "required": [
+                    "kind",
+                    "percentage",
+                    "description"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "ownership",
+                        "control",
+                        "ownership_and_control",
+                        "senior_managing_official",
+                        "other",
+                        null
+                      ]
+                    },
+                    "percentage": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "minimum": 0,
+                      "maximum": 100
+                    },
+                    "description": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                },
+                "since": {
+                  "$ref": "#/$defs/partial_date"
+                }
+              }
+            }
+          },
+          "ownership_structure": {
+            "type": "array",
+            "description": "Links of the ownership and control chain printed in the document (AMLR Art. 62(1)(d)): who holds what in whom.",
+            "items": {
+              "type": "object",
+              "required": [
+                "owner",
+                "owned",
+                "share_percentage",
+                "relationship"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "owner": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "name",
+                    "identifiers"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "person",
+                        "organization"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "identifiers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/identifier"
+                      }
+                    }
+                  }
+                },
+                "owned": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "name",
+                    "identifiers"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "type": {
+                      "enum": [
+                        "person",
+                        "organization"
+                      ]
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "identifiers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/identifier"
+                      }
+                    }
+                  }
+                },
+                "share_percentage": {
+                  "type": [
+                    "number",
+                    "null"
+                  ],
+                  "minimum": 0,
+                  "maximum": 100
+                },
+                "relationship": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              }
             }
           },
           "additional_fields": {
@@ -1582,6 +1751,65 @@
                 "surname",
                 "sex"
               ]
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "party_person": {
+        "type": "object",
+        "required": [
+          "full_name",
+          "given_names",
+          "surname",
+          "birth_date",
+          "birth_place",
+          "birth_country",
+          "nationalities",
+          "residence",
+          "identifiers"
+        ],
+        "properties": {
+          "full_name": {
+            "type": "string"
+          },
+          "given_names": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "surname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "birth_date": {
+            "$ref": "#/$defs/partial_date"
+          },
+          "birth_place": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "birth_country": {
+            "$ref": "#/$defs/country_or_null"
+          },
+          "nationalities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/country"
+            }
+          },
+          "residence": {
+            "$ref": "#/$defs/address"
+          },
+          "identifiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/identifier"
             }
           }
         },

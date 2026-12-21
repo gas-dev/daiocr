@@ -30,6 +30,7 @@ SOURCES = {
     "schema/daiocr-0.1.schema.json": ["python/src/daiocr/_resources", "dotnet/src/Duevio.Daiocr/Resources"],
     "schema/daiocr-0.2.schema.json": ["python/src/daiocr/_resources", "dotnet/src/Duevio.Daiocr/Resources"],
     "schema/daiocr-0.3.schema.json": ["python/src/daiocr/_resources", "dotnet/src/Duevio.Daiocr/Resources"],
+    "schema/daiocr-0.4.schema.json": ["python/src/daiocr/_resources", "dotnet/src/Duevio.Daiocr/Resources"],
     "registry/document-types.json": ["python/src/daiocr/_resources", "dotnet/src/Duevio.Daiocr/Resources"],
     "ai/INSTRUCTIONS.md": ["python/src/daiocr/_resources"],
 }

@@ -7,7 +7,7 @@
 **`.daiocr`** · Duevio AI OCR sidecar format · by the **Duevio AI Department**
 
 [![CI](https://github.com/gas-dev/daiocr/actions/workflows/ci.yml/badge.svg)](https://github.com/gas-dev/daiocr/actions/workflows/ci.yml)
-[![Spec](https://img.shields.io/badge/spec-v0.3%20beta-orange)](SPEC.md)
+[![Spec](https://img.shields.io/badge/spec-v0.4%20beta-orange)](SPEC.md)
 [![Registry](https://img.shields.io/badge/document%20types-registry%20v2-purple)](registry/)
 [![License](https://img.shields.io/badge/license-Apache%202.0-green)](LICENSE)
 [![Python](https://img.shields.io/badge/connector-Python%203.9%2B-3776AB)](python/)
@@ -44,7 +44,7 @@ There was no open standard for this. **Now there is.**
 
 *Conceived by [Germano Arnò](https://germanoarno.com/) · designed and built with the Duevio AI Department.*
 
-> **Status: beta (format 0.3).** The format is usable and every change comes with an automatic migration, but it may
+> **Status: beta (format 0.4).** The format is usable and every change comes with an automatic migration, but it may
 > still evolve; the first stable version will be explicitly marked *stable*.
 > **New implementations should always write the latest version** — see [VERSIONING.md](VERSIONING.md).
 
@@ -71,7 +71,7 @@ We designed it at Duevio for our own document analysis pipeline, we use it every
 
 ```jsonc
 {
-  "daiocr_version": "0.3",
+  "daiocr_version": "0.4",
   "source":      { "file_name": "id_card_rossi.pdf", "sha256": "3f2a…", "page_count": 2, … },
   "processing":  { "generated_at": "2026-12-08T10:15:00+01:00", "revision": 1,
                  "steps": { "ocr": { "status": "completed", "engine": { … }, … }, "summary": { "status": "completed", … }, … }, … },
@@ -207,10 +207,11 @@ identifiers, and CI checks it on every change.
 | Version | Channel | Content |
 |---|---|---|
 | 0.1 | beta, superseded | Common structure, identity documents, company registry extracts, multiple documents, registry, AI kit, Python and .NET connectors |
-| **0.3** | **beta, current** | New company document type `articles_of_association` (2003); European local names for registry extracts |
-| 0.2 | beta | Per-step processing status and engines (partial analysis, fallbacks), strict conformance, structured warnings, automatic migration from 0.1 |
-| 0.3 | beta | Invoices, financial statements, tax code and health insurance cards, per-field confidence |
-| 0.4 | beta | Contracts, notarial deeds, powers of attorney |
+| 0.2 | beta, superseded | Per-step processing status and engines (partial analysis, fallbacks), strict conformance, structured warnings, automatic migration from 0.1 |
+| 0.3 | beta, superseded | New company document type `articles_of_association` (2003); European local names for registry extracts; MRZ check |
+| **0.4** | **beta, current** | AML data (Regulation (EU) 2024/1624): beneficial owners, ownership structure, nominees, protection status, trusts |
+| 0.5 | beta | Invoices, financial statements, per-field confidence |
+| 0.6 | beta | Contracts, notarial deeds, powers of attorney |
 | 1.0 | **stable** | First stable specification and schema — will be explicitly announced |
 
 Every release ships a frozen schema, an automatic migration and a detailed backward-compatibility analysis

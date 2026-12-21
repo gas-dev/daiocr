@@ -4,7 +4,7 @@ This repository defines **`.daiocr`**, an open JSON sidecar format that describe
 (classification, summary, key persons and organizations, structured data, page text).
 If you are an AI agent, this is where you start.
 
-> Format version **0.3 (beta)**. New implementations must write the **latest version** and should read all
+> Format version **0.4 (beta)**. New implementations must write the **latest version** and should read all
 > published versions; see [VERSIONING.md](VERSIONING.md).
 
 ## If you must WRITE a `.daiocr` file

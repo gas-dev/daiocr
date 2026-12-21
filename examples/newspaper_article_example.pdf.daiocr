@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.3",
+  "daiocr_version": "0.4",
   "source": {
     "file_name": "newspaper_article_example.pdf",
     "mime_type": "application/pdf",

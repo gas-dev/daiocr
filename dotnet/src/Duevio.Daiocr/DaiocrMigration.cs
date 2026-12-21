@@ -10,12 +10,12 @@ namespace Duevio.Daiocr
     /// <summary>
     /// Conversion of older .daiocr versions to the current one. Deterministic and never invents data:
     /// what the older version did not record becomes "unknown" (step status) or null (new fields).
-    /// Field-by-field analysis: docs/compatibility/0.1-to-0.2.md, docs/compatibility/0.2-to-0.3.md.
+    /// Field-by-field analysis: docs/compatibility/0.1-to-0.2.md, 0.2-to-0.3.md, 0.3-to-0.4.md.
     /// </summary>
     public static class DaiocrMigration
     {
-        public const string CurrentVersion = "0.3";
-        public static readonly IReadOnlyList<string> SupportedVersions = new[] { "0.1", "0.2", "0.3" };
+        public const string CurrentVersion = "0.4";
+        public static readonly IReadOnlyList<string> SupportedVersions = new[] { "0.1", "0.2", "0.3", "0.4" };
         public const string MigrationNote = "Converted from daiocr 0.1: step status not recorded in the original file";
         private static readonly string[] NoProfileCategories = { "other", "unknown", "multiple_documents" };
 
@@ -26,7 +26,8 @@ namespace Duevio.Daiocr
             string? version = (string?)doc["daiocr_version"];
             if (version == CurrentVersion) return doc;
             if (version == "0.1") { doc = From01(doc); version = "0.2"; }
-            if (version == "0.2") return From02(doc);
+            if (version == "0.2") { doc = From02(doc); version = "0.3"; }
+            if (version == "0.3") return From03(doc);
             throw new NotSupportedException($"cannot convert daiocr '{version}' to {CurrentVersion}");
         }
 
@@ -147,6 +148,64 @@ namespace Duevio.Daiocr
                             if (!person.ContainsKey("identifiers")) person["identifiers"] = new JsonArray();
                         }
             }
+            return d;
+        }
+
+        private static readonly string[] PartyPersonKeys =
+            { "full_name", "given_names", "surname", "birth_date", "birth_place", "birth_country", "nationalities", "residence", "identifiers" };
+
+        private static JsonNode? PartyPerson(JsonNode? node)
+        {
+            if (node is not JsonObject person) return node?.DeepClone();
+            var output = new JsonObject();
+            foreach (var key in PartyPersonKeys)
+                output[key] = key == "nationalities" || key == "identifiers"
+                    ? (person[key] is JsonArray a ? a.DeepClone() : new JsonArray())
+                    : person[key]?.DeepClone();
+            return output;
+        }
+
+        /// <summary>0.4 adds the AMLR data (Regulation (EU) 2024/1624, Art. 22(1) and 62(1)). New fields are null or empty;
+        /// officers with the role beneficial_owner are also listed in beneficial_owners, with the same person data only.</summary>
+        private static JsonObject From03(JsonObject d)
+        {
+            d["daiocr_version"] = "0.4";
+            if (d["data"] is not JsonObject data) return d;
+            if (data["holder"] is JsonObject holder && !holder.ContainsKey("protection_status")) holder["protection_status"] = null;
+            if (data["company"] is not JsonObject company) return d;
+            Fill(company, "country_of_incorporation", "entity_kind");
+            var owners = new JsonArray();
+            if (data["officers"] is JsonArray officers)
+                foreach (var officer in officers.OfType<JsonObject>())
+                {
+                    officer["person"] = PartyPerson(officer["person"]);
+                    Fill(officer, "nominee");
+                    bool owner = officer["roles"] is JsonArray roles && roles.Any(r => (string?)r == "beneficial_owner");
+                    if (owner && officer["person"] is JsonObject p)
+                        owners.Add(new JsonObject
+                        {
+                            ["person"] = p.DeepClone(),
+                            ["interest"] = new JsonObject { ["kind"] = null, ["percentage"] = null, ["description"] = null },
+                            ["since"] = null,
+                        });
+                }
+            if (data["shareholders"] is JsonArray holders)
+                foreach (var item in holders.OfType<JsonObject>()) Fill(item, "nominee");
+            var rebuilt = new JsonObject();
+            foreach (var key in data.Select(p => p.Key).ToList())
+            {
+                var value = data[key];
+                data.Remove(key);
+                if (key == "additional_fields" && !rebuilt.ContainsKey("beneficial_owners"))
+                {
+                    rebuilt["beneficial_owners"] = owners;
+                    rebuilt["ownership_structure"] = new JsonArray();
+                }
+                rebuilt[key] = value;
+            }
+            if (!rebuilt.ContainsKey("beneficial_owners")) rebuilt["beneficial_owners"] = owners;
+            if (!rebuilt.ContainsKey("ownership_structure")) rebuilt["ownership_structure"] = new JsonArray();
+            d["data"] = rebuilt;
             return d;
         }
     }

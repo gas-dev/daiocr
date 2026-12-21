@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.3",
+  "daiocr_version": "0.4",
   "source": {
     "file_name": "registry_extract_example.pdf",
     "mime_type": "application/pdf",
@@ -221,7 +221,9 @@
         "certified_email": "esempio@pec.example",
         "phone": null,
         "website": null
-      }
+      },
+      "country_of_incorporation": "IT",
+      "entity_kind": "company"
     },
     "registry": {
       "name": "Registro delle Imprese di Milano Monza Brianza Lodi",
@@ -233,7 +235,13 @@
       {
         "person": {
           "full_name": "Mario Rossi",
+          "given_names": null,
+          "surname": null,
           "birth_date": "1980-03-12",
+          "birth_place": null,
+          "birth_country": null,
+          "nationalities": [],
+          "residence": null,
           "identifiers": [
             {
               "scheme": "TIN",
@@ -248,7 +256,8 @@
           "legal_representative"
         ],
         "appointment_date": "2015-06-01",
-        "term_end": "fino a revoca"
+        "term_end": "fino a revoca",
+        "nominee": null
       }
     ],
     "shareholders": [
@@ -264,7 +273,8 @@
           }
         ],
         "share_percentage": 60.0,
-        "share_value": 6000.0
+        "share_value": 6000.0,
+        "nominee": null
       },
       {
         "type": "organization",
@@ -278,9 +288,12 @@
           }
         ],
         "share_percentage": 40.0,
-        "share_value": 4000.0
+        "share_value": 4000.0,
+        "nominee": null
       }
     ],
+    "beneficial_owners": [],
+    "ownership_structure": [],
     "additional_fields": {}
   },
   "pages": [

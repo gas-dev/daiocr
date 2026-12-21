@@ -2,7 +2,8 @@
 
 The conversion is deterministic and never invents data: information that the older version did not record
 is written as ``unknown`` (step statuses) or ``null`` (fields that did not exist). See
-``docs/compatibility/0.1-to-0.2.md`` and ``docs/compatibility/0.2-to-0.3.md`` for the field-by-field analysis.
+``docs/compatibility/0.1-to-0.2.md``, ``docs/compatibility/0.2-to-0.3.md`` and ``docs/compatibility/0.3-to-0.4.md``
+for the field-by-field analysis.
 """
 
 from __future__ import annotations
@@ -11,8 +12,8 @@ import copy
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
-CURRENT_VERSION = "0.3"
-SUPPORTED_VERSIONS = ("0.1", "0.2", "0.3")
+CURRENT_VERSION = "0.4"
+SUPPORTED_VERSIONS = ("0.1", "0.2", "0.3", "0.4")
 STEP_NAMES = ("ocr", "classification", "summary", "key_entities", "data")
 NO_PROFILE_CATEGORIES = ("other", "unknown", "multiple_documents")
 MIGRATION_NOTE = "Converted from daiocr 0.1: step status not recorded in the original file"
@@ -114,7 +115,57 @@ def _from_0_2(doc: Dict[str, Any]) -> Dict[str, Any]:
     return d
 
 
-_MIGRATIONS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {"0.1": _from_0_1, "0.2": _from_0_2}
+PARTY_PERSON_KEYS = ("full_name", "given_names", "surname", "birth_date", "birth_place", "birth_country",
+                     "nationalities", "residence", "identifiers")
+
+
+def _party_person(person: Any) -> Any:
+    """0.3 officer person -> 0.4 party_person: the new keys are null (lists empty), nothing else changes."""
+    if not isinstance(person, dict):
+        return person
+    out = {key: person.get(key) for key in PARTY_PERSON_KEYS}
+    out["nationalities"] = list(person.get("nationalities") or [])
+    out["identifiers"] = copy.deepcopy(person.get("identifiers") or [])
+    return out
+
+
+def _from_0_3(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """0.4 adds the AMLR data (Regulation (EU) 2024/1624, Art. 22(1) and 62(1)). New fields are null or empty; officers
+    with the role beneficial_owner are also listed in beneficial_owners, with the same person data and nothing more."""
+    d = copy.deepcopy(doc)
+    d["daiocr_version"] = "0.4"
+    data = d.get("data")
+    if not isinstance(data, dict):
+        return d
+    holder = data.get("holder")
+    if isinstance(holder, dict):
+        holder.setdefault("protection_status", None)
+    company = data.get("company")
+    if isinstance(company, dict):
+        company.setdefault("country_of_incorporation", None)
+        company.setdefault("entity_kind", None)
+        officers = [o for o in data.get("officers") or [] if isinstance(o, dict)]
+        for officer in officers:
+            officer["person"] = _party_person(officer.get("person"))
+            officer.setdefault("nominee", None)
+        for item in data.get("shareholders") or []:
+            if isinstance(item, dict):
+                item.setdefault("nominee", None)
+        owners = [{"person": copy.deepcopy(o["person"]), "interest": {"kind": None, "percentage": None, "description": None},
+                   "since": None} for o in officers if "beneficial_owner" in (o.get("roles") or []) and isinstance(o.get("person"), dict)]
+        rebuilt = {}
+        for key, value in data.items():
+            if key == "additional_fields":
+                rebuilt.setdefault("beneficial_owners", owners)
+                rebuilt.setdefault("ownership_structure", [])
+            rebuilt[key] = value
+        rebuilt.setdefault("beneficial_owners", owners)
+        rebuilt.setdefault("ownership_structure", [])
+        d["data"] = rebuilt
+    return d
+
+
+_MIGRATIONS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {"0.1": _from_0_1, "0.2": _from_0_2, "0.3": _from_0_3}
 
 
 def migrate(doc: Dict[str, Any], target: str = CURRENT_VERSION) -> Dict[str, Any]:

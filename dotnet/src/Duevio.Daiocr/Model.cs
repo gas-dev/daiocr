@@ -301,6 +301,8 @@ namespace Duevio.Daiocr
         public int? HeightCm { get; set; }
         public string? EyeColor { get; set; }
         public string? MaritalStatus { get; set; }
+        /// <summary>stateless, refugee, subsidiary_protection or null (0.4).</summary>
+        public string? ProtectionStatus { get; set; }
     }
 
     // ---------------------------------------------------------------------- company_registry_extract (SPEC §7)
@@ -310,6 +312,8 @@ namespace Duevio.Daiocr
         public RegistryInfo Registry { get; set; } = new RegistryInfo();
         public List<Officer> Officers { get; set; } = new List<Officer>();
         public List<Shareholder> Shareholders { get; set; } = new List<Shareholder>();
+        public List<BeneficialOwner> BeneficialOwners { get; set; } = new List<BeneficialOwner>();
+        public List<OwnershipLink> OwnershipStructure { get; set; } = new List<OwnershipLink>();
         public Dictionary<string, JsonElement> AdditionalFields { get; set; } = new Dictionary<string, JsonElement>();
     }
 
@@ -328,6 +332,9 @@ namespace Duevio.Daiocr
         public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
         public ShareCapital? ShareCapital { get; set; }
         public Contacts? Contacts { get; set; }
+        public string? CountryOfIncorporation { get; set; }
+        /// <summary>company, partnership, foundation, trust, association, other or null (0.4).</summary>
+        public string? EntityKind { get; set; }
 
         public string? Identifier(string scheme) => Identifiers.FirstOrDefault(i => i.Scheme == scheme)?.Value;
     }
@@ -374,13 +381,51 @@ namespace Duevio.Daiocr
         public List<string> Roles { get; set; } = new List<string>();
         public string? AppointmentDate { get; set; }
         public string? TermEnd { get; set; }
+        public bool? Nominee { get; set; }
     }
 
+    /// <summary>A natural person named in a company document (party_person, 0.4).</summary>
     public sealed class OfficerPerson
     {
         public string FullName { get; set; } = "";
+        public string? GivenNames { get; set; }
+        public string? Surname { get; set; }
         public string? BirthDate { get; set; }
+        public string? BirthPlace { get; set; }
+        public string? BirthCountry { get; set; }
+        public List<string> Nationalities { get; set; } = new List<string>();
+        public Address? Residence { get; set; }
         public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
+    }
+
+    public sealed class BeneficialOwner
+    {
+        public OfficerPerson Person { get; set; } = new OfficerPerson();
+        public BeneficialInterest Interest { get; set; } = new BeneficialInterest();
+        public string? Since { get; set; }
+    }
+
+    public sealed class BeneficialInterest
+    {
+        /// <summary>ownership, control, ownership_and_control, senior_managing_official, other or null.</summary>
+        public string? Kind { get; set; }
+        public double? Percentage { get; set; }
+        public string? Description { get; set; }
+    }
+
+    public sealed class OwnershipParty
+    {
+        public string Type { get; set; } = "organization";
+        public string Name { get; set; } = "";
+        public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
+    }
+
+    public sealed class OwnershipLink
+    {
+        public OwnershipParty Owner { get; set; } = new OwnershipParty();
+        public OwnershipParty Owned { get; set; } = new OwnershipParty();
+        public double? SharePercentage { get; set; }
+        public string? Relationship { get; set; }
     }
 
     public sealed class Shareholder
@@ -391,5 +436,6 @@ namespace Duevio.Daiocr
         public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
         public double? SharePercentage { get; set; }
         public double? ShareValue { get; set; }
+        public bool? Nominee { get; set; }
     }
 }

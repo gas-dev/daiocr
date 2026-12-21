@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.3",
+  "daiocr_version": "0.4",
   "source": {
     "file_name": "passport_example.jpg",
     "mime_type": "image/jpeg",
@@ -139,7 +139,8 @@
       "identifiers": [],
       "height_cm": 160,
       "eye_color": "brown",
-      "marital_status": null
+      "marital_status": null,
+      "protection_status": null
     },
     "additional_fields": {}
   },

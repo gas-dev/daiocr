@@ -1,11 +1,11 @@
 # Duevio AI OCR — `.daiocr` File Format Specification
 
-**Version:** 0.3
+**Version:** 0.4
 **Status:** **beta** — usable, but may still change. The first stable version will be explicitly marked as *stable* (see [VERSIONING.md](VERSIONING.md)).
-**Date:** 2026-12-14
-**Previous versions:** [0.1](spec/archive/SPEC-0.1.md), 0.2 (tag `v0.2-beta`) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md), [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md)
+**Date:** 2026-12-21
+**Previous versions:** [0.1](spec/archive/SPEC-0.1.md), 0.2 (tag `v0.2-beta`), [0.3](spec/archive/SPEC-0.3.md) · changes and compatibility analysis: [docs/compatibility/0.1-to-0.2.md](docs/compatibility/0.1-to-0.2.md), [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md), [docs/compatibility/0.3-to-0.4.md](docs/compatibility/0.3-to-0.4.md)
 **Editor:** Duevio AI Department
-**Schema:** [`schema/daiocr-0.3.schema.json`](schema/daiocr-0.3.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
+**Schema:** [`schema/daiocr-0.4.schema.json`](schema/daiocr-0.4.schema.json) · **Registry:** [`registry/`](registry/) · **AI kit:** [`ai/`](ai/) · **Examples:** [`examples/`](examples/)
 
 ---
 
@@ -396,7 +396,8 @@ they will stay empty.
 - *Identity:* `holder`
 - *Companies and registries:* `subject`, `director`, `chairman`, `ceo`, `managing_director`, `sole_director`, `board_member`,
   `statutory_auditor`, `auditor`, `shareholder`, `partner`, `beneficial_owner`, `legal_representative`,
-  `attorney`, `liquidator`, `founder`
+  `attorney`, `liquidator`, `founder`, `secretary`, `judicial_representative` *(added in 0.4)*
+- *Trusts and similar legal arrangements (added in 0.4):* `trustee`, `settlor`, `protector`, `beneficiary`
 - *Contracts and deeds:* `party`, `signatory`, `guarantor`, `witness`
 - *General texts (articles, letters…):* `author`, `recipient`, `mentioned`
 - `other`
@@ -500,7 +501,8 @@ languages (local names in the registry), not by single words of the field labels
     ],
     "height_cm": 178,
     "eye_color": null,
-    "marital_status": null
+    "marital_status": null,
+    "protection_status": null           // added in 0.4: stateless | refugee | subsidiary_protection | null (§6.2)
   },
   "additional_fields": {}                // other readable data not covered by the profile (see §8.4)
 }
@@ -536,6 +538,24 @@ birth date, expiry date, sex, and identifiers equal to the MRZ optional data). O
 
 ---
 
+**`holder.address` is the address printed on the document** (*changed in 0.4: clarified*). It is often, but not
+always, the holder's usual residence required by AML rules: a reader must not treat it as a verified residence.
+
+### 6.2 Statelessness and international protection (`protection_status`, added in 0.4)
+
+ISO 3166-1 codes cannot express that a person has no nationality or holds a refugee travel document, yet AML customer
+due diligence (Regulation (EU) 2024/1624, Art. 22(1)(a)(iii)) asks for it. `holder.protection_status` records it
+**only when the document states it**:
+
+| Value | When |
+|---|---|
+| `stateless` | MRZ nationality `XXA`, or the document says "stateless person" / "apatride" / "apolide"… |
+| `refugee` | MRZ nationality `XXB` or `XXC`, a 1951 Convention travel document, or a residence document stating refugee status |
+| `subsidiary_protection` | a residence document stating subsidiary protection |
+| `null` | anything else, including when the status is unknown |
+
+`holder.nationalities` stays empty for `stateless`; for refugees it lists the nationality only if the document prints it.
+
 ## 7. Category `company_registry_extract`
 
 **Subtypes** — IDs from the registry (§5.4.2)
@@ -570,7 +590,9 @@ birth date, expiry date, sex, and identifiers equal to the MRZ optional data). O
       { "scheme": "EUID",                   "country": "IT", "value": "ITMI.00000000001", "local_name": null }
     ],
     "share_capital": { "amount": 10000.00, "paid_in": 10000.00, "currency": "EUR" },
-    "contacts": { "email": null, "certified_email": "acme@pec.example", "phone": null, "website": null }
+    "contacts": { "email": null, "certified_email": "acme@pec.example", "phone": null, "website": null },
+    "country_of_incorporation": "IT",    // added in 0.4: country under whose law the entity was created
+    "entity_kind": "company"             // added in 0.4: company | partnership | foundation | trust | association | other | null
   },
   "registry": {
     "name": "Registro delle Imprese di Milano Monza Brianza Lodi",
@@ -578,14 +600,28 @@ birth date, expiry date, sex, and identifiers equal to the MRZ optional data). O
     "extract_date": "2026-11-30",
     "document_number": "T 123456789"     // extract reference number
   },
-  "officers": [                           // offices held: directors, auditors, attorneys…
-    { "person": { "full_name": "Mario Rossi", "birth_date": "1980-03-12", "identifiers": [ ] },
+  "officers": [                           // offices held: directors, auditors, secretaries, attorneys…
+    { "person": {                         // party_person (changed in 0.4: more details, all nullable)
+        "full_name": "Mario Rossi", "given_names": "Mario", "surname": "Rossi",
+        "birth_date": "1980-03-12", "birth_place": "Milano", "birth_country": "IT",
+        "nationalities": ["IT"], "residence": null, "identifiers": [ ] },
       "roles": ["sole_director", "legal_representative"],
-      "appointment_date": "2015-06-01", "term_end": null }
+      "appointment_date": "2015-06-01", "term_end": null,
+      "nominee": null }                   // added in 0.4: true when the document says the office is held as nominee
   ],
   "shareholders": [                       // shareholders: persons or organizations
-    { "type": "person", "name": "Mario Rossi", "identifiers": [ ], "share_percentage": 60.0, "share_value": 6000.00 },
-    { "type": "organization", "name": "Beta Holding S.p.A.", "identifiers": [ ], "share_percentage": 40.0, "share_value": 4000.00 }
+    { "type": "person", "name": "Mario Rossi", "identifiers": [ ], "share_percentage": 60.0, "share_value": 6000.00, "nominee": null },
+    { "type": "organization", "name": "Beta Holding S.p.A.", "identifiers": [ ], "share_percentage": 40.0, "share_value": 4000.00, "nominee": null }
+  ],
+  "beneficial_owners": [                  // added in 0.4 (§7.1)
+    { "person": { /* party_person */ },
+      "interest": { "kind": "ownership", "percentage": 60.0, "description": null },
+      "since": "2015-06-01" }
+  ],
+  "ownership_structure": [                // added in 0.4 (§7.2)
+    { "owner": { "type": "organization", "name": "Beta Holding S.p.A.", "identifiers": [ ] },
+      "owned": { "type": "organization", "name": "ACME S.r.l.", "identifiers": [ ] },
+      "share_percentage": 40.0, "relationship": null }
   ],
   "additional_fields": {}                // other readable data not covered by the profile (see §8.4)
 }
@@ -601,6 +637,43 @@ Every key shown above is always present (P2): `activity_codes[].description`, al
 and the business activity stated in the document. Unlike `summary` (300 *characters*, about the document), this limit is
 in **words** because corporate purpose clauses are often long: beyond 300 words it must be summarized, without adding
 activities the document does not state. Written in the `generated_language` (§5.3).
+
+**Persons in company documents (`party_person`, changed in 0.4).** Officers and beneficial owners use the same object:
+`full_name` (required) plus `given_names`, `surname`, `birth_date`, `birth_place`, `birth_country`, `nationalities`,
+`residence` (address §8.1, the residential address as printed) and `identifiers`. These are the details that AML
+rules ask for (Regulation (EU) 2024/1624, Art. 62(1)(a)); write only what the document prints.
+
+**Nominees (`nominee`, added in 0.4).** `true` only when the document says that an office or a holding is held as a
+nominee (nominee director, nominee shareholder, fiduciary, società fiduciaria, Treuhänder…); `false` when it says it is
+not; `null` otherwise. Required by Art. 22(1)(b)(iv) of the same Regulation.
+
+**Trusts and similar legal arrangements (added in 0.4).** A register extract or deed concerning a trust or a similar
+arrangement uses the same profile with `company.entity_kind` = `trust`; trustees, settlors, protectors and beneficiaries
+are `officers` with the roles of §5.5; the place of administration, when different from the registered office, goes in
+`other_offices` with `type` = `administration`.
+
+### 7.1 Beneficial owners (`beneficial_owners`, added in 0.4)
+
+Natural persons the document **itself** names as beneficial owners (beneficial ownership register extracts 2002,
+registry extracts that print a beneficial owner section, declarations). Never computed from `shareholders`: a 60 %
+shareholder is not written here unless the document says so.
+
+| Field | Description |
+|---|---|
+| `person` | `party_person` (above) |
+| `interest.kind` | `ownership`, `control`, `ownership_and_control`, `senior_managing_official` (no beneficial owner identified, AMLR Art. 22(2)), `other`, or `null` |
+| `interest.percentage` | percentage of ownership or voting rights, if printed |
+| `interest.description` | the nature of the interest as written (e.g. "control via shareholders' agreement") |
+| `since` | date from which the interest is held, if printed (partial date §8.3) |
+
+Every beneficial owner must also be listed in `key_entities` with the role `beneficial_owner`.
+
+### 7.2 Ownership and control structure (`ownership_structure`, added in 0.4)
+
+When the document shows a chain of ownership or control through other entities (AMLR Art. 62(1)(d)), every printed
+link is one item: `owner` and `owned` (`type` person | organization, `name`, `identifiers`), `share_percentage` and
+`relationship` (as written, e.g. "trustee of", "controls through voting agreement"). Links not printed in the
+document are not inferred. `[]` when the document shows no chain.
 
 ---
 
@@ -738,9 +811,10 @@ structured and therefore easier to copy and index. Consequently:
 |---|---|---|
 | 0.1 | beta, superseded | Common structure, `identity_document`, `company_registry_extract`, multiple documents, registry |
 | 0.2 | beta, superseded | Processing steps with per-step engines, strict conformance (every key always present), warnings as objects |
-| **0.3** | **beta, current** | Company subtype `articles_of_association` (2003); European local names for registry extracts |
-| 0.4 | planned | Invoices, financial statements, tax code / health insurance cards; per-field confidence |
-| 0.5 | planned | Contracts, notarial deeds, powers of attorney |
+| 0.3 | beta, superseded | Company subtype `articles_of_association` (2003); European local names for registry extracts; MRZ check |
+| **0.4** | **beta, current** | AML data (Regulation (EU) 2024/1624): beneficial owners, ownership structure, nominees, protection status, more person details, trusts |
+| 0.5 | planned | Invoices, financial statements; per-field confidence |
+| 0.6 | planned | Contracts, notarial deeds, powers of attorney |
 | 1.0 | planned — **first stable** | Stable specification and schema; from then on only backward-compatible changes within 1.x |
 
 ---
@@ -749,7 +823,7 @@ structured and therefore easier to copy and index. Consequently:
 
 - `daiocr_version` is `MAJOR.MINOR`. All `0.x` versions are **beta**; the first stable version will be explicitly
   declared *stable* (in this header, the README, the CHANGELOG and a Git tag). Full policy: [VERSIONING.md](VERSIONING.md).
-- **New implementations should always write the latest version** (currently 0.2) and read every published version.
+- **New implementations should always write the latest version** (currently 0.4) and read every published version.
 - Readers identify the version from `daiocr_version` and validate a file against **the schema of its own version**
   (`schema/daiocr-<version>.schema.json`); published schemas are never modified.
 - Files of an older version can be converted to the current one with a documented, deterministic migration;

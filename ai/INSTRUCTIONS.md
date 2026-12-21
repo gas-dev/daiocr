@@ -1,4 +1,4 @@
-# Instructions for AI models — writing a `.daiocr` file (format version 0.3, beta)
+# Instructions for AI models — writing a `.daiocr` file (format version 0.4, beta)
 
 > **Audience:** a language model (LLM) that receives the OCR text of a scanned document and must produce
 > its `.daiocr` sidecar. Load this file as the system prompt, or point your agent to it.
@@ -15,7 +15,7 @@ You receive:
 - the value of `generated_language` (ISO 639-1, e.g. `it`, `en`), chosen by the operator.
 
 You return **one JSON object** with the content blocks of a `.daiocr` file
-(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.3.schema.json`).
+(the official definition is [tool-definition.json](tool-definition.json), derived from `schema/daiocr-0.4.schema.json`).
 The blocks `daiocr_version`, `source` and `processing` describe the file and the run: the calling program fills them in
 (file name, size, hash, page count, timestamp, revision, and the status and engine of every step). Never produce them
 yourself and never invent a hash, a size or a date.
@@ -110,8 +110,14 @@ List every **relevant** person and organization in `key_entities`, whatever the 
   and fill `data.document.mrz_check` as in SPEC §6.1: recompute every check digit (weights 7-3-1, A=10…Z=35,
   "<"=0) and compare number, birth date, expiry date, surname and sex with the printed data. Without an MRZ both
   are `null`;
-- `company_registry_extract` → fill `data` as in SPEC §7 (company, registry, officers, shareholders, additional_fields);
-  `activity_description` at most **300 words**, in `generated_language`;
+- `company_registry_extract` → fill `data` as in SPEC §7 (company, registry, officers, shareholders, beneficial_owners,
+  ownership_structure, additional_fields); `activity_description` at most **300 words**, in `generated_language`.
+  Company secretaries and judicial representatives are officers with the roles `secretary` / `judicial_representative`,
+  not `additional_fields`. `beneficial_owners` lists only persons the document itself names as beneficial owners — never
+  derive them from shareholdings; `ownership_structure` only links the document prints. Set `nominee` to `true` only
+  when the document says "nominee" (or fiduciary, Treuhänder…), otherwise `null`;
+- identity documents: `holder.protection_status` is `stateless` for MRZ nationality `XXA`, `refugee` for `XXB` / `XXC`
+  or a stated refugee status, `subsidiary_protection` when stated, otherwise `null`;
 - `other`, `unknown`, `multiple_documents` → `data` = `null`.
 
 Data that is readable but has no field in the profile goes to `additional_fields` (English `snake_case` keys).

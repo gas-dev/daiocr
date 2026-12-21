@@ -3,7 +3,33 @@
 All format versions `0.x` are **beta**; the first stable version will be explicitly marked *stable*
 (see [VERSIONING.md](VERSIONING.md)). New implementations should write the latest version.
 
-## 0.3 — 2026-12-14 (beta, current)
+## 0.4 — 2026-12-21 (beta, current — draft)
+
+Backward compatible: every 0.3 file converts to 0.4 without losing data; the new fields are written as `null` or `[]`.
+Purpose: carry in the file the data that EU AML rules ask for (Regulation (EU) 2024/1624 — AMLR, applicable from
+10 July 2027 — Art. 22(1) and 62(1)). Analysis: [docs/compatibility/0.3-to-0.4.md](docs/compatibility/0.3-to-0.4.md).
+
+### Added
+- `data.holder.protection_status` (identity): `stateless`, `refugee`, `subsidiary_protection` or `null` (SPEC §6.2).
+- `data.company.country_of_incorporation` and `data.company.entity_kind` (company, partnership, foundation, trust,
+  association, other).
+- `nominee` on every officer and shareholder.
+- `data.beneficial_owners`: persons the document names as beneficial owners, with nature and extent of the interest
+  and the date from which it is held (SPEC §7.1).
+- `data.ownership_structure`: the chain of ownership and control printed in the document (SPEC §7.2).
+- Roles `secretary`, `judicial_representative`, `trustee`, `settlor`, `protector`, `beneficiary`.
+- Schema `schema/daiocr-0.4.schema.json`; reference conversions `tests/fixtures/v0.1-to-0.4/`, `v0.2-to-0.4/`,
+  `v0.3-to-0.4/`; legacy files `tests/fixtures/v0.3/`; SPEC 0.3 archived in `spec/archive/SPEC-0.3.md`.
+
+### Changed
+- Officers' `person` becomes `party_person`: adds `given_names`, `surname`, `birth_place`, `birth_country`,
+  `nationalities`, `residence` (all nullable).
+- SPEC §6: `holder.address` is the printed address, not necessarily the verified usual residence.
+- Connectors: Python and .NET 0.4.0 write 0.4 and convert 0.1, 0.2 and 0.3 files; the .NET model gains
+  `BeneficialOwners`, `OwnershipStructure`, `Nominee`, `ProtectionStatus`, `CountryOfIncorporation`, `EntityKind`.
+- Roadmap: invoices and financial statements move to 0.5, contracts and deeds to 0.6.
+
+## 0.3 — 2026-12-14 (beta)
 
 Backward compatible: every 0.2 file converts to 0.3 without losing data; the conversion updates `daiocr_version`
 and, for identity documents, adds `data.document.mrz_check` computed from `mrz`. Analysis: [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md).

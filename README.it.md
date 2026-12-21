@@ -39,7 +39,7 @@ Mancava uno standard aperto per farlo. **Ora c'è.**
 
 *Ideato da [Germano Arnò](https://germanoarno.com/) · progettato e realizzato con il Dipartimento AI di Duevio.*
 
-> **Stato: beta (formato 0.2).** Il formato è utilizzabile e ogni modifica include una migrazione automatica, ma può
+> **Stato: beta (formato 0.4).** Il formato è utilizzabile e ogni modifica include una migrazione automatica, ma può
 > ancora evolvere; la prima versione stabile sarà indicata esplicitamente come *stable*.
 > **Le nuove implementazioni devono usare sempre l'ultima versione** — vedi [VERSIONING.md](VERSIONING.md) (in inglese).
 

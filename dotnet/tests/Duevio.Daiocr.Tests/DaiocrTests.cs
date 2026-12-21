@@ -182,7 +182,7 @@ public class DaiocrTests
         Assert.True(JsonNode.DeepEquals(migrated, DaiocrMigration.Migrate(migrated)));   // idempotent
 
         // identical to the reference conversion shared with the Python connector
-        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.3", name);
+        string golden = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.1-to-0.4", name);
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(golden)), migrated), "differs from " + golden);
     }
 
@@ -236,6 +236,44 @@ public class DaiocrTests
         }
         finally { Directory.Delete(dir, true); }
     }
+    // ------------------------------------------------------------------ 0.4: AMLR data
+    public static TheoryData<string> Legacy03()
+    {
+        var data = new TheoryData<string>();
+        var dir = Path.Combine(Path.GetDirectoryName(Examples)!, "tests", "fixtures", "v0.3");
+        foreach (var f in Directory.GetFiles(dir, "*.daiocr")) data.Add(Path.GetFileName(f));
+        return data;
+    }
+
+    [Theory, MemberData(nameof(Legacy03))]
+    public void Legacy_03_files_match_the_python_conversion(string name)
+    {
+        var root = Path.GetDirectoryName(Examples)!;
+        var raw = (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(root, "tests", "fixtures", "v0.3", name)))!;
+        var migrated = DaiocrMigration.Migrate(raw);
+        Assert.Equal("0.4", (string?)migrated["daiocr_version"]);
+        string golden = Path.Combine(root, "tests", "fixtures", "v0.3-to-0.4", name);
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(golden)), migrated), "differs from " + golden);
+        Assert.True(JsonNode.DeepEquals(migrated, DaiocrMigration.Migrate(migrated)));
+    }
+
+    [Fact]
+    public void Beneficial_owner_role_is_copied_with_the_person_only()
+    {
+        var root = Path.GetDirectoryName(Examples)!;
+        var raw = (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(root, "tests", "fixtures", "v0.3", "registry_extract_example.pdf.daiocr")))!;
+        ((JsonArray)raw["data"]!["officers"]![0]!["roles"]!).Add("beneficial_owner");
+        var migrated = DaiocrMigration.Migrate(raw);
+        var owners = (JsonArray)migrated["data"]!["beneficial_owners"]!;
+        Assert.Single(owners);
+        Assert.True(JsonNode.DeepEquals(owners[0]!["person"], migrated["data"]!["officers"]![0]!["person"]));
+        Assert.Null(owners[0]!["since"]);
+        var doc = DaiocrJson.Parse(migrated.ToJsonString());
+        Assert.Single(doc.Company!.BeneficialOwners);
+        Assert.Null(doc.Company.BeneficialOwners[0].Interest.Kind);
+        Assert.DoesNotContain(DaiocrValidator.Validate(doc), i => i.IsError);
+    }
+
     // ------------------------------------------------------------------ 0.3: MRZ check
     [Fact]
     public void Mrz_check_digits_and_visual_zone()

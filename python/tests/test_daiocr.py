@@ -255,7 +255,7 @@ FIXTURES_02 = sorted((EXAMPLES.parent / "tests" / "fixtures" / "v0.2").glob("*.d
 def test_legacy_02_files_migrate_by_version_and_mrz_check(path):
     raw = json.loads(path.read_text(encoding="utf-8"))
     assert raw["daiocr_version"] == "0.2" and errors(daiocr.validate(raw)) == []
-    migrated = daiocr.migrate(raw)
+    migrated = daiocr.migrate(raw, "0.3")
     assert migrated["daiocr_version"] == "0.3" and errors(daiocr.validate(migrated)) == []
     if isinstance(migrated.get("data"), dict) and isinstance(migrated["data"].get("document"), dict):
         migrated = copy.deepcopy(migrated)
@@ -294,7 +294,86 @@ def test_migration_adds_mrz_check():
     import json
     from daiocr.migrate import migrate
     old = json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.2" / "passport_example.jpg.daiocr").read_text(encoding="utf-8"))
-    new = migrate(old)
+    new = migrate(old, "0.3")
     keys = list(new["data"]["document"])
     assert keys[keys.index("mrz") + 1] == "mrz_check"
     assert new["data"]["document"]["mrz_check"]["format"] == "TD3"
+
+
+# ---------------------------------------------------------------------- 0.4: AMLR data (Regulation (EU) 2024/1624)
+FIXTURES_03 = sorted((EXAMPLES.parent / "tests" / "fixtures" / "v0.3").glob("*.daiocr"))
+NEW_04 = {"protection_status", "country_of_incorporation", "entity_kind", "nominee", "beneficial_owners", "ownership_structure",
+          "given_names", "surname", "birth_place", "birth_country", "nationalities", "residence"}
+
+
+def _without_04(value, inside_officer=False):
+    """The 0.3 view of a 0.4 file: drop what 0.4 added (officer persons regain their 0.3 keys only)."""
+    if isinstance(value, dict):
+        out = {}
+        for key, item in value.items():
+            if key in ("beneficial_owners", "ownership_structure", "protection_status", "country_of_incorporation", "entity_kind", "nominee"):
+                continue
+            if inside_officer and key in NEW_04:
+                continue
+            out[key] = _without_04(item, inside_officer=(key == "person" and "full_name" in (item or {}) and "residence" in (item or {})))
+        return out
+    if isinstance(value, list):
+        return [_without_04(v) for v in value]
+    return value
+
+
+@pytest.mark.parametrize("path", FIXTURES_03, ids=lambda p: p.name)
+def test_legacy_03_files_only_gain_fields(path):
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    assert raw["daiocr_version"] == "0.3" and errors(daiocr.validate(raw)) == []
+    migrated = daiocr.migrate(raw)
+    assert migrated["daiocr_version"] == "0.4" and errors(daiocr.validate(migrated)) == []
+    assert daiocr.migrate(migrated) == migrated
+    view = _without_04(migrated); view["daiocr_version"] = "0.3"
+    assert view == raw
+
+
+def _company_04():
+    doc = daiocr.migrate(json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.3" / "registry_extract_example.pdf.daiocr").read_text(encoding="utf-8")))
+    return doc
+
+
+def test_beneficial_owner_role_is_copied_not_invented():
+    raw = json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.3" / "registry_extract_example.pdf.daiocr").read_text(encoding="utf-8"))
+    raw["data"]["officers"][0]["roles"].append("beneficial_owner")
+    raw["data"]["officers"][0]["appointment_date"] = "2019-05-02"
+    doc = daiocr.migrate(raw)
+    owners = doc["data"]["beneficial_owners"]
+    assert len(owners) == 1 and owners[0]["person"] == doc["data"]["officers"][0]["person"]
+    assert owners[0]["interest"] == {"kind": None, "percentage": None, "description": None} and owners[0]["since"] is None
+    assert errors(daiocr.validate(doc)) == []
+
+
+def test_amlr_fields_validate_and_0_3_rejects_them():
+    doc = _company_04()
+    data = doc["data"]
+    data["company"].update({"country_of_incorporation": "IT", "entity_kind": "company"})
+    data["officers"][0]["nominee"] = True
+    person = {"full_name": "Anna Esempio", "given_names": "Anna", "surname": "Esempio", "birth_date": "1971-02-03",
+              "birth_place": "Lugo", "birth_country": "IT", "nationalities": ["IT", "CH"], "residence": None,
+              "identifiers": [{"scheme": "NATIONAL_ID", "country": "IT", "value": "CA00000AA", "local_name": "Carta d'identità"}]}
+    data["beneficial_owners"] = [{"person": person, "interest": {"kind": "ownership", "percentage": 60, "description": None},
+                                  "since": "2020-01"}]
+    data["ownership_structure"] = [{"owner": {"type": "organization", "name": "Holding Esempio SA", "identifiers": []},
+                                    "owned": {"type": "organization", "name": data["company"]["name"] or "X", "identifiers": []},
+                                    "share_percentage": 100, "relationship": "sole shareholder"}]
+    assert errors(daiocr.validate(doc)) == []
+    bad = copy.deepcopy(doc); bad["data"]["beneficial_owners"][0]["interest"]["kind"] = "influence"
+    assert errors(daiocr.validate(bad)) != []
+    old = copy.deepcopy(doc); old["daiocr_version"] = "0.3"
+    assert errors(daiocr.validate(old)) != []                      # the frozen 0.3 schema does not know the new fields
+
+
+def test_holder_protection_status():
+    doc = daiocr.migrate(json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.3" / "passport_example.jpg.daiocr").read_text(encoding="utf-8")))
+    assert doc["data"]["holder"]["protection_status"] is None
+    for value in ("stateless", "refugee", "subsidiary_protection"):
+        doc["data"]["holder"]["protection_status"] = value
+        assert errors(daiocr.validate(doc)) == []
+    doc["data"]["holder"]["protection_status"] = "asylum"
+    assert errors(daiocr.validate(doc)) != []

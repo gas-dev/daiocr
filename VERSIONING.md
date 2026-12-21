@@ -1,7 +1,7 @@
 # Versioning and compatibility policy
 
 > **TL;DR**
-> - Current format version: **0.3 — beta**. Every `0.x` version is beta. The first stable version will be
+> - Current format version: **0.4 — beta**. Every `0.x` version is beta. The first stable version will be
 >   **explicitly declared "stable"**; until then, the format may still change.
 > - **New implementations must write the latest version** and should be able to read every published version.
 > - Every version ships with a frozen JSON Schema, a migration from the previous version and a written
@@ -52,14 +52,18 @@ Until all of these say *stable*, the version in use is beta.
 
 ## 4. Compatibility matrix
 
-| | Reads 0.1 files | Reads 0.2 files | Writes |
-|---|---|---|---|
-| Spec 0.1 readers (connectors 0.1.x) | ✔ | ✘ (unknown version; lenient reading at best) | 0.1 |
-| **Spec 0.2 readers (connectors 0.2.x)** | ✔ (converted in memory) | ✔ | **0.2** |
+| | Reads 0.1 files | Reads 0.2 files | Reads 0.3 files | Reads 0.4 files | Writes |
+|---|---|---|---|---|---|
+| Spec 0.1 readers (connectors 0.1.x) | ✔ | ✘ | ✘ | ✘ | 0.1 |
+| Spec 0.2 readers (connectors 0.2.x) | ✔ (converted in memory) | ✔ | ✘ | ✘ | 0.2 |
+| Spec 0.3 readers (connectors 0.3.x) | ✔ (converted) | ✔ (converted) | ✔ | ✘ (lenient reading: unknown keys ignored) | 0.3 |
+| **Spec 0.4 readers (connectors 0.4.x)** | ✔ (converted) | ✔ (converted) | ✔ (converted) | ✔ | **0.4** |
 
 | Registry | Valid for format |
 |---|---|
-| v1 | 0.1, 0.2 |
+| v1 | 0.1 |
+| v2 | 0.2 |
+| v3 | 0.3, 0.4 |
 
 ## 5. What every new version must provide
 

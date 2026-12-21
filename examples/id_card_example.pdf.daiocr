@@ -1,5 +1,5 @@
 {
-  "daiocr_version": "0.3",
+  "daiocr_version": "0.4",
   "source": {
     "file_name": "id_card_example.pdf",
     "mime_type": "application/pdf",
@@ -155,7 +155,8 @@
       ],
       "height_cm": 178,
       "eye_color": null,
-      "marital_status": null
+      "marital_status": null,
+      "protection_status": null
     },
     "additional_fields": {}
   },
