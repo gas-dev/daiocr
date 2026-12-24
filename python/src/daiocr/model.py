@@ -88,6 +88,7 @@ class Person:
     full_name: str
     given_names: Optional[str] = None
     surname: Optional[str] = None
+    original_name: Optional[dict] = None    # 0.4: the name as printed, when not plain (SPEC 8.5)
     birth_date: Optional[str] = None
     roles: List[str] = field(default_factory=list)
     affiliations: List[Affiliation] = field(default_factory=list)
@@ -100,7 +101,7 @@ class Person:
     def from_dict(cls, d: dict) -> "Person":
         return cls(
             full_name=d.get("full_name", ""), given_names=d.get("given_names"),
-            surname=d.get("surname"), birth_date=d.get("birth_date"),
+            surname=d.get("surname"), original_name=d.get("original_name"), birth_date=d.get("birth_date"),
             roles=list(_list(d.get("roles"))),
             affiliations=[Affiliation(a.get("organization", ""), a.get("role"))
                           for a in _list(d.get("affiliations"))],
@@ -119,6 +120,7 @@ class Organization:
     """A key organization (SPEC §5.5). Only ``name`` is guaranteed."""
 
     name: str
+    original_name: Optional[dict] = None    # 0.4: the name as printed, when not plain (SPEC 8.5)
     roles: List[str] = field(default_factory=list)
     identifiers: List[Identifier] = field(default_factory=list)
     context: Optional[str] = None
@@ -128,7 +130,7 @@ class Organization:
     @classmethod
     def from_dict(cls, d: dict) -> "Organization":
         return cls(
-            name=d.get("name", ""), roles=list(_list(d.get("roles"))),
+            name=d.get("name", ""), original_name=d.get("original_name"), roles=list(_list(d.get("roles"))),
             identifiers=[Identifier.from_dict(i) for i in _list(d.get("identifiers"))],
             context=d.get("context"), is_primary=bool(d.get("is_primary", False)),
             pages=list(_list(d.get("pages"))),

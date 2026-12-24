@@ -84,9 +84,10 @@
   "key_entities": {
     "persons": [
       {
-        "full_name": "Jean Dupont",
-        "given_names": "Jean",
-        "surname": "Dupont",
+        "full_name": "JEAN DUPONT",
+        "given_names": "JEAN",
+        "surname": "DUPONT",
+        "original_name": null,
         "birth_date": "1975-05-20",
         "roles": [
           "holder"
@@ -129,9 +130,10 @@
       ]
     },
     "holder": {
-      "surname": "Dupont",
-      "given_names": "Jean",
-      "full_name": "Jean Dupont",
+      "surname": "DUPONT",
+      "given_names": "JEAN",
+      "full_name": "JEAN DUPONT",
+      "original_name": null,
       "sex": null,
       "birth_date": "1975-05-20",
       "birth_place": "Lyon",

@@ -190,6 +190,7 @@ namespace Duevio.Daiocr
         public string FullName { get; set; } = "";
         public string? GivenNames { get; set; }
         public string? Surname { get; set; }
+        public OriginalPersonName? OriginalName { get; set; }
         public string? BirthDate { get; set; }
         public List<string> Roles { get; set; } = new List<string>();
         public List<Affiliation> Affiliations { get; set; } = new List<Affiliation>();
@@ -202,6 +203,24 @@ namespace Duevio.Daiocr
         public string? Identifier(string scheme) => Identifiers.FirstOrDefault(i => i.Scheme == scheme)?.Value;
     }
 
+    /// <summary>A person's name as printed, when it is not plain (SPEC 8.5, 0.4).</summary>
+    public sealed class OriginalPersonName
+    {
+        public string? FullName { get; set; }
+        public string? GivenNames { get; set; }
+        public string? Surname { get; set; }
+        /// <summary>ISO 15924 code of the script (Latn, Grek, Cyrl, Hani...).</summary>
+        public string Script { get; set; } = "Latn";
+    }
+
+    /// <summary>An organization's (or a shareholder's) name as printed, when it is not plain (SPEC 8.5, 0.4).</summary>
+    public sealed class OriginalName
+    {
+        public string Name { get; set; } = "";
+        /// <summary>ISO 15924 code of the script (Latn, Grek, Cyrl, Hani...).</summary>
+        public string Script { get; set; } = "Latn";
+    }
+
     public sealed class Affiliation
     {
         public string Organization { get; set; } = "";
@@ -211,6 +230,7 @@ namespace Duevio.Daiocr
     public sealed class KeyOrganization
     {
         public string Name { get; set; } = "";
+        public OriginalName? OriginalName { get; set; }
         public List<string> Roles { get; set; } = new List<string>();
         public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
         public string? Context { get; set; }
@@ -293,6 +313,7 @@ namespace Duevio.Daiocr
         public string? Surname { get; set; }
         public string? GivenNames { get; set; }
         public string? FullName { get; set; }
+        public OriginalPersonName? OriginalName { get; set; }
         public string? Sex { get; set; }
         public string? BirthDate { get; set; }
         public string? BirthPlace { get; set; }
@@ -322,6 +343,7 @@ namespace Duevio.Daiocr
     public sealed class CompanyInfo
     {
         public string? Name { get; set; }
+        public OriginalName? OriginalName { get; set; }
         public string? LegalForm { get; set; }
         public string? LegalFormCode { get; set; }
         public string? Status { get; set; }
@@ -392,6 +414,7 @@ namespace Duevio.Daiocr
         public string FullName { get; set; } = "";
         public string? GivenNames { get; set; }
         public string? Surname { get; set; }
+        public OriginalPersonName? OriginalName { get; set; }
         public string? BirthDate { get; set; }
         public string? BirthPlace { get; set; }
         public string? BirthCountry { get; set; }
@@ -419,6 +442,7 @@ namespace Duevio.Daiocr
     {
         public string Type { get; set; } = "organization";
         public string Name { get; set; } = "";
+        public OriginalName? OriginalName { get; set; }
         public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
     }
 
@@ -435,6 +459,7 @@ namespace Duevio.Daiocr
         /// <summary>person or organization.</summary>
         public string Type { get; set; } = "person";
         public string Name { get; set; } = "";
+        public OriginalName? OriginalName { get; set; }
         public List<Identifier> Identifiers { get; set; } = new List<Identifier>();
         public double? SharePercentage { get; set; }
         public double? ShareValue { get; set; }

@@ -69,9 +69,10 @@
   "key_entities": {
     "persons": [
       {
-        "full_name": "Mario Rossi",
-        "given_names": "Mario",
-        "surname": "Rossi",
+        "full_name": "MARIO ROSSI",
+        "given_names": "MARIO",
+        "surname": "ROSSI",
+        "original_name": null,
         "birth_date": "1980-03-12",
         "roles": [
           "sole_director",
@@ -80,7 +81,7 @@
         ],
         "affiliations": [
           {
-            "organization": "Esempio Software S.r.l.",
+            "organization": "ESEMPIO SOFTWARE S R L",
             "role": "sole_director"
           }
         ],
@@ -103,7 +104,11 @@
     ],
     "organizations": [
       {
-        "name": "Esempio Software S.r.l.",
+        "name": "ESEMPIO SOFTWARE S R L",
+        "original_name": {
+          "name": "Esempio Software S.r.l.",
+          "script": "Latn"
+        },
         "roles": [
           "subject"
         ],
@@ -130,7 +135,11 @@
         ]
       },
       {
-        "name": "Beta Holding S.p.A.",
+        "name": "BETA HOLDING S P A",
+        "original_name": {
+          "name": "Beta Holding S.p.A.",
+          "script": "Latn"
+        },
         "roles": [
           "shareholder"
         ],
@@ -152,7 +161,11 @@
   },
   "data": {
     "company": {
-      "name": "Esempio Software S.r.l.",
+      "name": "ESEMPIO SOFTWARE S R L",
+      "original_name": {
+        "name": "Esempio Software S.r.l.",
+        "script": "Latn"
+      },
       "legal_form": "Società a responsabilità limitata",
       "legal_form_code": "SRL",
       "status": "active",
@@ -219,9 +232,10 @@
     "officers": [
       {
         "person": {
-          "full_name": "Mario Rossi",
+          "full_name": "MARIO ROSSI",
           "given_names": null,
           "surname": null,
+          "original_name": null,
           "birth_date": "1980-03-12",
           "birth_place": null,
           "birth_country": null,
@@ -248,7 +262,8 @@
     "shareholders": [
       {
         "type": "person",
-        "name": "Mario Rossi",
+        "name": "MARIO ROSSI",
+        "original_name": null,
         "identifiers": [
           {
             "scheme": "TIN",
@@ -263,7 +278,11 @@
       },
       {
         "type": "organization",
-        "name": "Beta Holding S.p.A.",
+        "name": "BETA HOLDING S P A",
+        "original_name": {
+          "name": "Beta Holding S.p.A.",
+          "script": "Latn"
+        },
         "identifiers": [
           {
             "scheme": "TIN",

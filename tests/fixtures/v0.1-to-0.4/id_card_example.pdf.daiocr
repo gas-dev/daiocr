@@ -85,9 +85,10 @@
   "key_entities": {
     "persons": [
       {
-        "full_name": "Mario Rossi",
-        "given_names": "Mario",
-        "surname": "Rossi",
+        "full_name": "MARIO ROSSI",
+        "given_names": "MARIO",
+        "surname": "ROSSI",
+        "original_name": null,
         "birth_date": "1980-03-12",
         "roles": [
           "holder"
@@ -126,9 +127,10 @@
       "driving_categories": []
     },
     "holder": {
-      "surname": "Rossi",
-      "given_names": "Mario",
-      "full_name": "Mario Rossi",
+      "surname": "ROSSI",
+      "given_names": "MARIO",
+      "full_name": "MARIO ROSSI",
+      "original_name": null,
       "sex": "M",
       "birth_date": "1980-03-12",
       "birth_place": "Milano",

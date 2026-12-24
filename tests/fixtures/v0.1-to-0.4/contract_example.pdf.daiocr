@@ -69,16 +69,17 @@
   "key_entities": {
     "persons": [
       {
-        "full_name": "Mario Rossi",
-        "given_names": "Mario",
-        "surname": "Rossi",
+        "full_name": "MARIO ROSSI",
+        "given_names": "MARIO",
+        "surname": "ROSSI",
+        "original_name": null,
         "birth_date": null,
         "roles": [
           "signatory"
         ],
         "affiliations": [
           {
-            "organization": "Esempio Software S.r.l.",
+            "organization": "ESEMPIO SOFTWARE S R L",
             "role": "legal_representative"
           }
         ],
@@ -91,16 +92,17 @@
         ]
       },
       {
-        "full_name": "Laura Bianchi",
-        "given_names": "Laura",
-        "surname": "Bianchi",
+        "full_name": "LAURA BIANCHI",
+        "given_names": "LAURA",
+        "surname": "BIANCHI",
+        "original_name": null,
         "birth_date": null,
         "roles": [
           "signatory"
         ],
         "affiliations": [
           {
-            "organization": "Gamma Distribuzione S.p.A.",
+            "organization": "GAMMA DISTRIBUZIONE S P A",
             "role": "attorney"
           }
         ],
@@ -115,7 +117,11 @@
     ],
     "organizations": [
       {
-        "name": "Esempio Software S.r.l.",
+        "name": "ESEMPIO SOFTWARE S R L",
+        "original_name": {
+          "name": "Esempio Software S.r.l.",
+          "script": "Latn"
+        },
         "roles": [
           "party"
         ],
@@ -136,7 +142,11 @@
         ]
       },
       {
-        "name": "Gamma Distribuzione S.p.A.",
+        "name": "GAMMA DISTRIBUZIONE S P A",
+        "original_name": {
+          "name": "Gamma Distribuzione S.p.A.",
+          "script": "Latn"
+        },
         "roles": [
           "party"
         ],

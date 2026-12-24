@@ -96,6 +96,17 @@ key dates. Example: *"Italian identity card of Mario Rossi, born in Milan on 198
 ### Step 4 — Key entities (always)
 List every **relevant** person and organization in `key_entities`, whatever the type:
 - only `full_name` (persons) / `name` (organizations) is mandatory; everything else may be `null` / `[]`;
+- **names in plain form** (SPEC §8.5): `surname`, `given_names`, `full_name` and every organization `name` hold only
+  capital letters A–Z and single spaces (organizations also digits 0–9), in the printed order: no accents, special
+  letters, apostrophes, hyphens, dots or other scripts. For an identity document with an MRZ take the holder's names
+  from the MRZ (`<` = space) unless the MRZ cuts them; otherwise convert the Latin form printed on the document
+  (`Ä`→`AE`, `Ö`→`OE`, `Ü`→`UE`, `Å`→`AA`, `Ø`→`OE`, `ß`→`SS`, `Ł`→`L`, other letters lose the accent, every other sign
+  becomes a space). Put the name exactly as printed in `original_name` (persons: `full_name`, `given_names`, `surname`,
+  `script`; organizations: `name`, `script`; `script` = ISO 15924, e.g. `Latn`, `Grek`, `Cyrl`, `Hani`) whenever it has
+  any other character; `original_name` is `null` when the printed name is already plain letters and spaces. Only when
+  the document prints the name in another script and nowhere in Latin letters, transliterate it yourself (ELOT 743
+  Greek, ICAO 9303 Cyrillic and Arabic, Hanyu Pinyin without tones Chinese) and add an `INFERRED` warning on the
+  name with `reason` `transliterated`;
 - one entry per real entity: merge roles and pages; keep homonyms separate when they can be told apart,
   and add a `POSSIBLE_HOMONYM` warning when unsure;
 - roles only from the vocabulary (`holder`, `subject`, `director`, `shareholder`, `party`, `signatory`, `author`,
@@ -140,7 +151,8 @@ Codes: `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT
 whole document. Use `INCOMPLETE_DOCUMENT` only for a part you can see is missing (the other side of a two-sided card, a
 page announced but not present, a data item the document type always prints) and say in the message what is missing;
 never use it to guess the legal state of the document. Its `reason` is `missing_side`, `missing_page` or
-`missing_data`; every other code has `reason` `null`.
+`missing_data`. `INFERRED` has `reason` `transliterated` for a name you transliterated, otherwise `null`; every other
+code has `reason` `null`.
 
 ## 4. Final checklist
 
@@ -150,6 +162,7 @@ never use it to guess the legal state of the document. Its `reason` is `missing_
 - [ ] `type_id` / `category` / `subtype` match the registry.
 - [ ] `summary` ≤ 300 characters; descriptions and contexts in `generated_language`.
 - [ ] No invented values; deductions flagged `INFERRED`.
+- [ ] Every name in plain form (A–Z, spaces; organizations also 0–9); the printed name in `original_name` when it differs.
 - [ ] `pages` has exactly `page_count` entries.
 - [ ] Every `null` caused by a reading problem is listed in `unreadable_fields`.
 - [ ] Dates ISO 8601, countries uppercase, languages lowercase, identifiers as strings.

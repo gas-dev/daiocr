@@ -1,0 +1,214 @@
+{
+  "description": "DAIOCR plain names (SPEC §8.5): how a name is turned into the plain form of surname, given_names, full_name and name. Steps: (1) replace the characters of 'before' (Latin letters with their own ICAO 9303 transliteration); (2) Unicode NFD, drop the combining marks (category Mn); (3) upper case; (4) replace the pairs, then the letters, of 'after' (Greek per ELOT 743, Cyrillic per ICAO 9303 Part 3); (5) keep A-Z (and 0-9 in organization names), turn every other ASCII character into a space; any other character means the name cannot be converted with this table; (6) collapse spaces and trim.",
+  "table_version": 1,
+  "before": {
+    "Ä": "AE",
+    "ä": "AE",
+    "Ö": "OE",
+    "ö": "OE",
+    "Ü": "UE",
+    "ü": "UE",
+    "Å": "AA",
+    "å": "AA",
+    "Æ": "AE",
+    "æ": "AE",
+    "Ø": "OE",
+    "ø": "OE",
+    "Œ": "OE",
+    "œ": "OE",
+    "ß": "SS",
+    "ẞ": "SS",
+    "Þ": "TH",
+    "þ": "TH",
+    "Ð": "D",
+    "ð": "D",
+    "Đ": "D",
+    "đ": "D",
+    "Ł": "L",
+    "ł": "L",
+    "Ħ": "H",
+    "ħ": "H",
+    "Ŧ": "T",
+    "ŧ": "T",
+    "ı": "I",
+    "Ĳ": "IJ",
+    "ĳ": "IJ",
+    "Ŋ": "N",
+    "ŋ": "N",
+    "ĸ": "K",
+    "Ŀ": "L",
+    "ŀ": "L"
+  },
+  "after_pairs": {
+    "ΟΥ": "OU",
+    "ΑΥ": "AV",
+    "ΕΥ": "EV",
+    "ΗΥ": "IV",
+    "ΓΓ": "NG",
+    "ΓΚ": "GK",
+    "ΓΞ": "NX",
+    "ΓΧ": "NCH",
+    "ΜΠ": "MP",
+    "ΝΤ": "NT"
+  },
+  "after": {
+    "Α": "A",
+    "Β": "V",
+    "Γ": "G",
+    "Δ": "D",
+    "Ε": "E",
+    "Ζ": "Z",
+    "Η": "I",
+    "Θ": "TH",
+    "Ι": "I",
+    "Κ": "K",
+    "Λ": "L",
+    "Μ": "M",
+    "Ν": "N",
+    "Ξ": "X",
+    "Ο": "O",
+    "Π": "P",
+    "Ρ": "R",
+    "Σ": "S",
+    "Τ": "T",
+    "Υ": "Y",
+    "Φ": "F",
+    "Χ": "CH",
+    "Ψ": "PS",
+    "Ω": "O",
+    "А": "A",
+    "Б": "B",
+    "В": "V",
+    "Г": "G",
+    "Ґ": "G",
+    "Д": "D",
+    "Ђ": "D",
+    "Ѓ": "G",
+    "Е": "E",
+    "Ё": "E",
+    "Є": "IE",
+    "Ж": "ZH",
+    "З": "Z",
+    "Ѕ": "DZ",
+    "И": "I",
+    "І": "I",
+    "Ї": "I",
+    "Й": "I",
+    "Ј": "J",
+    "К": "K",
+    "Л": "L",
+    "Љ": "LJ",
+    "М": "M",
+    "Н": "N",
+    "Њ": "NJ",
+    "О": "O",
+    "П": "P",
+    "Р": "R",
+    "С": "S",
+    "Т": "T",
+    "Ћ": "C",
+    "Ќ": "K",
+    "У": "U",
+    "Ў": "U",
+    "Ф": "F",
+    "Х": "KH",
+    "Ц": "TS",
+    "Ч": "CH",
+    "Џ": "DZ",
+    "Ш": "SH",
+    "Щ": "SHCH",
+    "Ъ": "IE",
+    "Ы": "Y",
+    "Ь": "",
+    "Э": "E",
+    "Ю": "IU",
+    "Я": "IA"
+  },
+  "scripts": [
+    {
+      "code": "Latn",
+      "from": "0041",
+      "to": "024F"
+    },
+    {
+      "code": "Latn",
+      "from": "1E00",
+      "to": "1EFF"
+    },
+    {
+      "code": "Grek",
+      "from": "0370",
+      "to": "03FF"
+    },
+    {
+      "code": "Grek",
+      "from": "1F00",
+      "to": "1FFF"
+    },
+    {
+      "code": "Cyrl",
+      "from": "0400",
+      "to": "052F"
+    },
+    {
+      "code": "Armn",
+      "from": "0530",
+      "to": "058F"
+    },
+    {
+      "code": "Hebr",
+      "from": "0590",
+      "to": "05FF"
+    },
+    {
+      "code": "Arab",
+      "from": "0600",
+      "to": "06FF"
+    },
+    {
+      "code": "Arab",
+      "from": "0750",
+      "to": "077F"
+    },
+    {
+      "code": "Deva",
+      "from": "0900",
+      "to": "097F"
+    },
+    {
+      "code": "Thai",
+      "from": "0E00",
+      "to": "0E7F"
+    },
+    {
+      "code": "Geor",
+      "from": "10A0",
+      "to": "10FF"
+    },
+    {
+      "code": "Hang",
+      "from": "1100",
+      "to": "11FF"
+    },
+    {
+      "code": "Jpan",
+      "from": "3040",
+      "to": "30FF"
+    },
+    {
+      "code": "Hani",
+      "from": "3400",
+      "to": "4DBF"
+    },
+    {
+      "code": "Hani",
+      "from": "4E00",
+      "to": "9FFF"
+    },
+    {
+      "code": "Hang",
+      "from": "AC00",
+      "to": "D7AF"
+    }
+  ]
+}

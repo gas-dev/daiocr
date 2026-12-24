@@ -47,7 +47,7 @@ public class DaiocrTests
         var doc = DaiocrFiles.Load(Ex("id_card_example.pdf"));
         Assert.Equal(1002, doc.TypeId);
         Assert.Equal("Identity card", doc.DocumentType.Name);
-        Assert.Equal("Mario Rossi", doc.PrimaryPersons.Single().FullName);
+        Assert.Equal("MARIO ROSSI", doc.PrimaryPersons.Single().FullName);   // 0.4: plain names (SPEC 8.5)
         Assert.Equal("RSSMRA00A00Z000X", doc.PrimaryPersons.Single().Identifier("TIN"));
         Assert.Equal("CA00000AA", doc.Identity!.Document.Number);
         Assert.Equal("Milano", doc.Identity.Holder.Address!.City);
@@ -290,5 +290,39 @@ public class DaiocrTests
         holder["birth_date"] = "1964-08-13";
         Assert.Equal("mismatch", (string?)DaiocrMrz.Check((string?)document["mrz"], document, holder)!["visual_zone"]);
         Assert.Null(DaiocrMrz.Check(null, document, holder));
+    }
+
+    // 0.4: plain names (SPEC 8.5), same table and results as the Python library
+    [Theory]
+    [InlineData("Müller", "MUELLER")]
+    [InlineData("Łukasz", "LUKASZ")]
+    [InlineData("Øster", "OESTER")]
+    [InlineData("Weiß", "WEISS")]
+    [InlineData("D'Amico", "D AMICO")]
+    [InlineData("Anne-Marie", "ANNE MARIE")]
+    [InlineData("Nicolò", "NICOLO")]
+    [InlineData("Παπαδόπουλος", "PAPADOPOULOS")]
+    [InlineData("Иванов", "IVANOV")]
+    [InlineData("Ñúñez", "NUNEZ")]
+    [InlineData("  Mario   Rossi ", "MARIO ROSSI")]
+    public void Plain_names_table(string printed, string plain) => Assert.Equal(plain, DaiocrNames.ToPlain(printed));
+
+    [Fact]
+    public void Plain_names_scripts_and_limits()
+    {
+        Assert.Equal("ACME S R L 2000", DaiocrNames.ToPlain("ACME S.r.l. 2000", organization: true));
+        Assert.Equal("STUDIO", DaiocrNames.ToPlain("Studio 54"));
+        Assert.Null(DaiocrNames.ToPlain("王小明"));
+        Assert.Equal(new[] { "Grek", "Cyrl", "Hani", "Latn" },
+            new[] { DaiocrNames.ScriptOf("Παπαδόπουλος"), DaiocrNames.ScriptOf("Иванов"), DaiocrNames.ScriptOf("王小明"), DaiocrNames.ScriptOf("Müller") });
+    }
+
+    [Fact]
+    public void Name_without_table_stops_the_migration()
+    {
+        var root = Path.GetDirectoryName(Examples)!;
+        var raw = (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(root, "tests", "fixtures", "v0.3", "passport_example.jpg.daiocr")))!;
+        ((JsonObject)raw["key_entities"]!["persons"]![0]!)["full_name"] = "王小明";
+        Assert.Throws<NameNotConvertibleException>(() => DaiocrMigration.Migrate(raw));
     }
 }

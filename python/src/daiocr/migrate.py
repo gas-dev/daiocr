@@ -12,6 +12,8 @@ import copy
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Union
 
+from .names import plain_names
+
 CURRENT_VERSION = "0.4"
 SUPPORTED_VERSIONS = ("0.1", "0.2", "0.3", "0.4")
 STEP_NAMES = ("ocr", "classification", "summary", "key_entities", "data")
@@ -139,7 +141,7 @@ def _from_0_3(doc: Dict[str, Any]) -> Dict[str, Any]:
             warning.setdefault("reason", None)   # 0.3 had no reason: unknown, never derived from the message
     data = d.get("data")
     if not isinstance(data, dict):
-        return d
+        return plain_names(d)    # 0.4: plain names and original_name (SPEC 8.5)
     holder = data.get("holder")
     if isinstance(holder, dict):
         holder.setdefault("protection_status", None)
@@ -165,7 +167,7 @@ def _from_0_3(doc: Dict[str, Any]) -> Dict[str, Any]:
         rebuilt.setdefault("beneficial_owners", owners)
         rebuilt.setdefault("ownership_structure", [])
         d["data"] = rebuilt
-    return d
+    return plain_names(d)
 
 
 _MIGRATIONS: Dict[str, Callable[[Dict[str, Any]], Dict[str, Any]]] = {"0.1": _from_0_1, "0.2": _from_0_2, "0.3": _from_0_3}

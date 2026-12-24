@@ -63,3 +63,10 @@ the file then keeps the free `snake_case` name in `subtype`.
 | 9003 | `other` | `invoice` | Invoice | IT: Fattura, DE: Rechnung, FR: Facture, ES: Factura | 0.1 | active |
 | 9004 | `other` | `cover_letter` | Cover letter | IT: Lettera di accompagnamento, DE: Anschreiben, FR: Lettre d'accompagnement | 0.1 | active |
 | 9005 | `other` | `letter` | Letter | IT: Lettera, DE: Brief, FR: Lettre, ES: Carta | 0.1 | active |
+
+## Name transliteration table
+
+[name-transliteration.json](name-transliteration.json) turns a printed name into the plain form of DAIOCR 0.4
+(SPEC §8.5): ICAO Doc 9303 Part 3 for Latin letters and Cyrillic, ELOT 743 for Greek, and the Unicode ranges used to
+name the script (ISO 15924). The Python and .NET libraries read it; `table_version` grows by 1 at every change, and a
+change never alters the plain form of a name the previous table could already convert.

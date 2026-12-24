@@ -25,7 +25,7 @@ def test_load_from_original_path():
     assert doc.type_id == 1002
     assert doc.document_type.name == "Identity card"
     assert doc.is_identity_document
-    assert doc.primary_persons[0].full_name == "Mario Rossi"
+    assert doc.primary_persons[0].full_name == "MARIO ROSSI"          # 0.4: plain names (SPEC 8.5)
     assert doc.primary_persons[0].identifier("TIN") == "RSSMRA00A00Z000X"
     assert doc.get("data.holder.address.city") == "Milano"
     assert doc.page_text(1).startswith("REPUBBLICA ITALIANA")
@@ -43,7 +43,7 @@ def test_multiple_documents():
     doc = daiocr.load(EXAMPLES / "bundle_example.pdf.daiocr")
     assert doc.is_multiple_documents and doc.data is None
     assert [p.document_type.type_id for p in doc.documents] == [1002, 2001, 9004]
-    assert {p.full_name for p in doc.persons} == {"Mario Rossi", "Giulia Bianchi"}
+    assert {p.full_name for p in doc.persons} == {"MARIO ROSSI", "GIULIA BIANCHI"}
 
 
 def test_records():
@@ -310,16 +310,32 @@ def _without_04(value, inside_officer=False):
     """The 0.3 view of a 0.4 file: drop what 0.4 added (officer persons regain their 0.3 keys only)."""
     if isinstance(value, dict):
         out = {}
+        original = value.get("original_name")
+        if isinstance(original, dict):     # 0.4: the printed names come back from original_name
+            value = {**value, **{k: v for k, v in original.items() if k != "script"}}
         for key, item in value.items():
             if key in ("beneficial_owners", "ownership_structure", "protection_status", "country_of_incorporation", "entity_kind", "nominee",
                        "reason"):
                 continue
             if inside_officer and key in NEW_04:
                 continue
+            if key == "original_name":
+                continue
             out[key] = _without_04(item, inside_officer=(key == "person" and "full_name" in (item or {}) and "residence" in (item or {})))
         return out
     if isinstance(value, list):
         return [_without_04(v) for v in value]
+    return value
+
+
+def _fold(value, key=None):
+    if isinstance(value, dict):
+        return {k: _fold(v, k) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_fold(v, key) for v in value]
+    if isinstance(value, str) and key in ("full_name", "given_names", "surname", "name", "organization"):
+        from daiocr.names import to_plain     # affiliations keep only the plain form of the organization name
+        return to_plain(value, organization=True)
     return value
 
 
@@ -331,7 +347,7 @@ def test_legacy_03_files_only_gain_fields(path):
     assert migrated["daiocr_version"] == "0.4" and errors(daiocr.validate(migrated)) == []
     assert daiocr.migrate(migrated) == migrated
     view = _without_04(migrated); view["daiocr_version"] = "0.3"
-    assert view == raw
+    assert _fold(view) == _fold(raw)       # names: plain form or original_name; only the case of plain names is lost
 
 
 def _company_04():
@@ -355,13 +371,13 @@ def test_amlr_fields_validate_and_0_3_rejects_them():
     data = doc["data"]
     data["company"].update({"country_of_incorporation": "IT", "entity_kind": "company"})
     data["officers"][0]["nominee"] = True
-    person = {"full_name": "Anna Esempio", "given_names": "Anna", "surname": "Esempio", "birth_date": "1971-02-03",
+    person = {"full_name": "ANNA ESEMPIO", "given_names": "ANNA", "surname": "ESEMPIO", "original_name": None, "birth_date": "1971-02-03",
               "birth_place": "Lugo", "birth_country": "IT", "nationalities": ["IT", "CH"], "residence": None,
               "identifiers": [{"scheme": "NATIONAL_ID", "country": "IT", "value": "CA00000AA", "local_name": "Carta d'identità"}]}
     data["beneficial_owners"] = [{"person": person, "interest": {"kind": "ownership", "percentage": 60, "description": None},
                                   "since": "2020-01"}]
-    data["ownership_structure"] = [{"owner": {"type": "organization", "name": "Holding Esempio SA", "identifiers": []},
-                                    "owned": {"type": "organization", "name": data["company"]["name"] or "X", "identifiers": []},
+    data["ownership_structure"] = [{"owner": {"type": "organization", "name": "HOLDING ESEMPIO SA", "original_name": None, "identifiers": []},
+                                    "owned": {"type": "organization", "name": data["company"]["name"] or "X", "original_name": None, "identifiers": []},
                                     "share_percentage": 100, "relationship": "sole shareholder"}]
     assert errors(daiocr.validate(doc)) == []
     bad = copy.deepcopy(doc); bad["data"]["beneficial_owners"][0]["interest"]["kind"] = "influence"
@@ -391,3 +407,39 @@ def test_warning_reason_04():
     assert errors(daiocr.validate(doc)) != []
     del doc["warnings"][-1]["reason"]
     assert errors(daiocr.validate(doc)) != []
+
+
+# 0.4: plain names (SPEC 8.5)
+from daiocr.names import NameNotConvertible, plain_names, script_of, to_plain
+
+
+def test_plain_names_table():
+    cases = {"Müller": "MUELLER", "Łukasz": "LUKASZ", "Øster": "OESTER", "Weiß": "WEISS", "D'Amico": "D AMICO",
+             "Anne-Marie": "ANNE MARIE", "Nicolò": "NICOLO", "Παπαδόπουλος": "PAPADOPOULOS", "Иванов": "IVANOV",
+             "Ñúñez": "NUNEZ", "  Mario   Rossi ": "MARIO ROSSI"}
+    for printed, plain in cases.items():
+        assert to_plain(printed) == plain, printed
+    assert to_plain("ACME S.r.l. 2000", organization=True) == "ACME S R L 2000"
+    assert to_plain("Studio 54") == "STUDIO"
+    assert to_plain("王小明") is None and to_plain(None) is None
+    assert (script_of("Παπαδόπουλος"), script_of("Иванов"), script_of("王小明"), script_of("Müller")) == ("Grek", "Cyrl", "Hani", "Latn")
+
+
+def test_original_name_only_when_needed_and_validated():
+    doc = daiocr.migrate(json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.3" / "passport_example.jpg.daiocr").read_text(encoding="utf-8")))
+    holder = doc["data"]["holder"]
+    assert holder["original_name"] is None and holder["surname"] == holder["surname"].upper()
+    holder.update(surname="MUELLER", given_names="ANNA", full_name="ANNA MUELLER",
+                  original_name={"full_name": "Anna Müller", "given_names": "Anna", "surname": "Müller", "script": "Latn"})
+    assert errors(daiocr.validate(doc)) == []
+    for bad in ({"surname": "Müller"}, {"surname": "mueller"}, {"full_name": "ANNA  MUELLER"}, {"surname": "D'AMICO"},
+                {"original_name": {"full_name": "x", "given_names": None, "surname": None, "script": "latin"}}):
+        wrong = copy.deepcopy(doc); wrong["data"]["holder"].update(bad)
+        assert errors(daiocr.validate(wrong)) != [], bad
+
+
+def test_name_without_table_stops_the_migration():
+    raw = json.loads((EXAMPLES.parent / "tests" / "fixtures" / "v0.3" / "passport_example.jpg.daiocr").read_text(encoding="utf-8"))
+    raw["key_entities"]["persons"][0]["full_name"] = "王小明"
+    with pytest.raises(NameNotConvertible):
+        daiocr.migrate(raw)

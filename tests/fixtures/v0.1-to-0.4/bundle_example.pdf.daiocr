@@ -127,9 +127,10 @@
   "key_entities": {
     "persons": [
       {
-        "full_name": "Mario Rossi",
-        "given_names": "Mario",
-        "surname": "Rossi",
+        "full_name": "MARIO ROSSI",
+        "given_names": "MARIO",
+        "surname": "ROSSI",
+        "original_name": null,
         "birth_date": "1980-03-12",
         "roles": [
           "holder",
@@ -139,7 +140,7 @@
         ],
         "affiliations": [
           {
-            "organization": "ACME S.r.l.",
+            "organization": "ACME S R L",
             "role": "sole_director"
           }
         ],
@@ -161,16 +162,17 @@
         ]
       },
       {
-        "full_name": "Giulia Bianchi",
-        "given_names": "Giulia",
-        "surname": "Bianchi",
+        "full_name": "GIULIA BIANCHI",
+        "given_names": "GIULIA",
+        "surname": "BIANCHI",
+        "original_name": null,
         "birth_date": null,
         "roles": [
           "shareholder"
         ],
         "affiliations": [
           {
-            "organization": "ACME S.r.l.",
+            "organization": "ACME S R L",
             "role": "shareholder"
           }
         ],
@@ -184,7 +186,11 @@
     ],
     "organizations": [
       {
-        "name": "ACME S.r.l.",
+        "name": "ACME S R L",
+        "original_name": {
+          "name": "ACME S.r.l.",
+          "script": "Latn"
+        },
         "roles": [
           "subject",
           "author"

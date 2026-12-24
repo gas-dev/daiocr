@@ -45,6 +45,7 @@ from .registry import Registry, DocumentTypeEntry, registry
 from .validation import Issue, validate, validate_file
 from .export import to_record, export_csv
 from .migrate import CURRENT_VERSION, SUPPORTED_VERSIONS, migrate, migrate_file, UnsupportedVersionError
+from .names import NameNotConvertible, is_plain, plain_names, script_of, to_plain
 from . import ai
 
 SPEC_VERSION = CURRENT_VERSION
@@ -60,4 +61,5 @@ __all__ = [
     "to_record", "export_csv", "ai",
     "CURRENT_VERSION", "SUPPORTED_VERSIONS", "migrate", "migrate_file", "UnsupportedVersionError",
     "SPEC_VERSION", "__version__",
+    "NameNotConvertible", "is_plain", "plain_names", "script_of", "to_plain",
 ]

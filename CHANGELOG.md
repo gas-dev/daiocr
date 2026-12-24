@@ -8,6 +8,13 @@ All format versions `0.x` are **beta**; the first stable version will be explici
 - **`warnings[].reason`** (added 2026-12-24, SPEC §5.7): machine-readable reason of a warning, `snake_case`, from the
   list of its code; `null` when the code defines none. First list: `INCOMPLETE_DOCUMENT` → `missing_side`,
   `missing_page`, `missing_data`. Conversion from 0.3 writes `null` (the reason is never derived from the message).
+- **Plain names and `original_name`** (added 2026-12-24, SPEC §8.5): names of persons and organizations hold only
+  A–Z and spaces (organizations also 0–9), like the MRZ, so every European system and keyboard can type and compare
+  them; the name as printed (accents, apostrophes, hyphens, dots, other scripts) goes in the new required, nullable
+  `original_name` of key persons and organizations, the holder, `party_person`, the company, shareholders and the
+  ownership chain. Conversion table: `registry/name-transliteration.json` (ICAO 9303 Part 3, ELOT 743), used by
+  `daiocr.to_plain` and `DaiocrNames.ToPlain`. New reason `transliterated` for `INFERRED`. Conversion from 0.3 applies
+  the table; names it cannot convert (e.g. Chinese) stop the conversion; plain names lose only their letter case.
 
 Backward compatible: every 0.3 file converts to 0.4 without losing data; the new fields are written as `null` or `[]`.
 Purpose: carry in the file the data that EU AML rules ask for (Regulation (EU) 2024/1624 — AMLR, applicable from

@@ -945,6 +945,7 @@
         "full_name",
         "given_names",
         "surname",
+        "original_name",
         "birth_date",
         "roles",
         "affiliations",
@@ -956,19 +957,25 @@
       "properties": {
         "full_name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^[A-Z]+( [A-Z]+)*$"
         },
         "given_names": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^[A-Z]+( [A-Z]+)*$"
         },
         "surname": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^[A-Z]+( [A-Z]+)*$"
+        },
+        "original_name": {
+          "$ref": "#/$defs/original_person_name"
         },
         "birth_date": {
           "$ref": "#/$defs/partial_date"
@@ -1006,7 +1013,8 @@
             "properties": {
               "organization": {
                 "type": "string",
-                "minLength": 1
+                "minLength": 1,
+                "pattern": "^[A-Z0-9]+( [A-Z0-9]+)*$"
               },
               "role": {
                 "oneOf": [
@@ -1036,6 +1044,7 @@
       "type": "object",
       "required": [
         "name",
+        "original_name",
         "roles",
         "identifiers",
         "context",
@@ -1045,7 +1054,11 @@
       "properties": {
         "name": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "pattern": "^[A-Z0-9]+( [A-Z0-9]+)*$"
+        },
+        "original_name": {
+          "$ref": "#/$defs/original_name"
         },
         "roles": {
           "type": "array",
@@ -1208,6 +1221,7 @@
             "surname",
             "given_names",
             "full_name",
+            "original_name",
             "sex",
             "birth_date",
             "birth_place",
@@ -1225,19 +1239,25 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "pattern": "^[A-Z]+( [A-Z]+)*$"
             },
             "given_names": {
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "pattern": "^[A-Z]+( [A-Z]+)*$"
             },
             "full_name": {
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "pattern": "^[A-Z]+( [A-Z]+)*$"
+            },
+            "original_name": {
+              "$ref": "#/$defs/original_person_name"
             },
             "sex": {
               "enum": [
@@ -1326,6 +1346,7 @@
           "type": "object",
           "required": [
             "name",
+            "original_name",
             "legal_form",
             "legal_form_code",
             "status",
@@ -1346,7 +1367,11 @@
               "type": [
                 "string",
                 "null"
-              ]
+              ],
+              "pattern": "^[A-Z0-9]+( [A-Z0-9]+)*$"
+            },
+            "original_name": {
+              "$ref": "#/$defs/original_name"
             },
             "legal_form": {
               "type": [
@@ -1604,6 +1629,7 @@
             "required": [
               "type",
               "name",
+              "original_name",
               "identifiers",
               "share_percentage",
               "share_value",
@@ -1617,7 +1643,11 @@
                 ]
               },
               "name": {
-                "type": "string"
+                "type": "string",
+                "pattern": "^[A-Z0-9]+( [A-Z0-9]+)*$"
+              },
+              "original_name": {
+                "$ref": "#/$defs/original_name"
               },
               "identifiers": {
                 "type": "array",
@@ -1724,6 +1754,7 @@
                 "required": [
                   "type",
                   "name",
+                  "original_name",
                   "identifiers"
                 ],
                 "additionalProperties": false,
@@ -1735,7 +1766,11 @@
                     ]
                   },
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]+( [A-Z0-9]+)*$"
+                  },
+                  "original_name": {
+                    "$ref": "#/$defs/original_name"
                   },
                   "identifiers": {
                     "type": "array",
@@ -1750,6 +1785,7 @@
                 "required": [
                   "type",
                   "name",
+                  "original_name",
                   "identifiers"
                 ],
                 "additionalProperties": false,
@@ -1761,7 +1797,11 @@
                     ]
                   },
                   "name": {
-                    "type": "string"
+                    "type": "string",
+                    "pattern": "^[A-Z0-9]+( [A-Z0-9]+)*$"
+                  },
+                  "original_name": {
+                    "$ref": "#/$defs/original_name"
                   },
                   "identifiers": {
                     "type": "array",
@@ -1864,6 +1904,7 @@
         "full_name",
         "given_names",
         "surname",
+        "original_name",
         "birth_date",
         "birth_place",
         "birth_country",
@@ -1873,19 +1914,25 @@
       ],
       "properties": {
         "full_name": {
-          "type": "string"
+          "type": "string",
+          "pattern": "^[A-Z]+( [A-Z]+)*$"
         },
         "given_names": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^[A-Z]+( [A-Z]+)*$"
         },
         "surname": {
           "type": [
             "string",
             "null"
-          ]
+          ],
+          "pattern": "^[A-Z]+( [A-Z]+)*$"
+        },
+        "original_name": {
+          "$ref": "#/$defs/original_person_name"
         },
         "birth_date": {
           "$ref": "#/$defs/partial_date"
@@ -1916,6 +1963,69 @@
         }
       },
       "additionalProperties": false
+    },
+    "original_person_name": {
+      "description": "The person's name as printed, when it has characters other than A-Z and spaces (accents, apostrophes, hyphens, other scripts); null when the printed name is already plain (SPEC 8.5).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "full_name",
+        "given_names",
+        "surname",
+        "script"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "full_name": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "given_names": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "surname": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "script": {
+          "type": "string",
+          "pattern": "^[A-Z][a-z]{3}$",
+          "description": "ISO 15924 code of the script, e.g. Latn, Grek, Cyrl, Hani"
+        }
+      }
+    },
+    "original_name": {
+      "description": "The name as printed, when it has characters other than A-Z, 0-9 and spaces; null when the printed name is already plain (SPEC 8.5).",
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "name",
+        "script"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "script": {
+          "type": "string",
+          "pattern": "^[A-Z][a-z]{3}$",
+          "description": "ISO 15924 code of the script, e.g. Latn, Grek, Cyrl, Hani"
+        }
+      }
     }
   },
   "additionalProperties": false

@@ -80,7 +80,7 @@ We designed it at Duevio for our own document analysis pipeline, we use it every
   "document_type": { "type_id": 1002, "category": "identity_document", "subtype": "identity_card", "country": "IT", "confidence": 0.97 },
   "documents": [],
   "key_entities": {
-    "persons":       [ { "full_name": "Mario Rossi", "roles": ["holder"], "identifiers": [ { "scheme": "TIN", … } ], "is_primary": true, … } ],
+    "persons":       [ { "full_name": "MARIO ROSSI", "original_name": null, "roles": ["holder"], "identifiers": [ { "scheme": "TIN", … } ], "is_primary": true, … } ],
     "organizations": []
   },
   "data":  { "document": { "number": "CA00000AA", "expiry_date": "2031-03-12", … }, "holder": { … } },

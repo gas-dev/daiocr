@@ -16,7 +16,7 @@ Open `Duevio.Daiocr.sln` in Visual Studio, or from the command line:
 ```
 dotnet test Duevio.Daiocr.sln
 dotnet run --project samples/VbReader -- ../examples
-dotnet run --project samples/CsReader -- ../examples "Mario Rossi"
+dotnet run --project samples/CsReader -- ../examples "MARIO ROSSI"
 ```
 
 To use it in your own project: add a project reference to `src/Duevio.Daiocr/Duevio.Daiocr.csproj`

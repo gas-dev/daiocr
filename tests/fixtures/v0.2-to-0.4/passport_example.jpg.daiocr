@@ -86,9 +86,10 @@
   "key_entities": {
     "persons": [
       {
-        "full_name": "Erika Mustermann",
-        "given_names": "Erika",
-        "surname": "Mustermann",
+        "full_name": "ERIKA MUSTERMANN",
+        "given_names": "ERIKA",
+        "surname": "MUSTERMANN",
+        "original_name": null,
         "birth_date": "1964-08-12",
         "roles": [
           "holder"
@@ -129,9 +130,10 @@
       "driving_categories": []
     },
     "holder": {
-      "surname": "Mustermann",
-      "given_names": "Erika",
-      "full_name": "Erika Mustermann",
+      "surname": "MUSTERMANN",
+      "given_names": "ERIKA",
+      "full_name": "ERIKA MUSTERMANN",
+      "original_name": null,
       "sex": "F",
       "birth_date": "1964-08-12",
       "birth_place": "Berlin",

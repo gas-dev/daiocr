@@ -33,7 +33,7 @@ The goal is that anyone (a program, a database, another AI) can understand what 
 | P2 | **Always the same structure** | Every defined field is always present, at every level (including `pages[]`, `warnings[]` and the data profiles). If the document does not contain the data, the value is `null` (or an empty list `[]`). Fields are never omitted, and producers never add keys the specification does not define (extra data goes into `additional_fields`, §8.4). The JSON Schema enforces both rules. |
 | P3 | **Never invent** | Only what is read in the document is filled in. Data that is inferred rather than read must be flagged with a `warning` of code `INFERRED` (§5.7). |
 | P4 | **European by design** | No field is specific to a single country. National identifiers (Italian codice fiscale, REA, SIREN, HRB…) are entries in a list with scheme + country. |
-| P5 | **English for everything technical** | The whole protocol is in English: field names, enumerated values, codes, warning codes and messages, schema, documentation. Field names are never translated. Values **read** from the document stay in the document's language; **generated** texts (descriptions) are in the language chosen by whoever runs the engine, declared in `generated_language` (§5.3). |
+| P5 | **English for everything technical** | The whole protocol is in English: field names, enumerated values, codes, warning codes and messages, schema, documentation. Field names are never translated. Values **read** from the document stay in the document's language (names of persons and organizations are written in the plain form, with the printed name in `original_name`, §8.5); **generated** texts (descriptions) are in the language chosen by whoever runs the engine, declared in `generated_language` (§5.3). |
 | P6 | **Evolvable** | Each version adds document types. A reader must ignore fields it does not know (a file written with a newer version stays readable). Document types live in a public registry with permanent IDs that only grows (§5.4.2). Versions and compatibility rules: §13 and [VERSIONING.md](VERSIONING.md). |
 | P7 | **Explicit about what was done** | Every processing step records whether it was performed (`processing.steps`, §5.2.1). An empty result means "nothing found" only if its step is `completed`. |
 
@@ -342,13 +342,14 @@ they will stay empty.
 "key_entities": {
   "persons": [
     {
-      "full_name": "Mario Rossi",        // REQUIRED: the name as written in the document
-      "given_names": "Mario",            // null if it cannot be split
-      "surname": "Rossi",
+      "full_name": "MARIO ROSSI",        // REQUIRED: the name in plain form (A-Z and spaces, §8.5), in the printed order
+      "given_names": "MARIO",            // null if it cannot be split
+      "surname": "ROSSI",
+      "original_name": null,             // added in 0.4: the name as printed when it is not plain (§8.5)
       "birth_date": "1980-03-12",        // helps tell homonyms apart; null if absent
       "roles": ["holder"],               // roles in the document; [] if uncertain
       "affiliations": [                  // on whose behalf the person acts / which organization they are linked to
-        { "organization": "ACME S.r.l.", "role": "legal_representative" }
+        { "organization": "ACME S R L", "role": "legal_representative" }   // plain form of the organization's name
       ],
       "identifiers": [ { "scheme": "TIN", "country": "IT", "value": "RSSMRA00A00Z000X", "local_name": "Codice fiscale" } ],
       "context": null,                   // short generated note: why the entity is relevant (max 200 chars, language = generated_language)
@@ -358,7 +359,8 @@ they will stay empty.
   ],
   "organizations": [
     {
-      "name": "ACME S.r.l.",             // REQUIRED
+      "name": "ACME S R L",              // REQUIRED: plain form (A-Z, 0-9 and spaces, §8.5)
+      "original_name": { "name": "ACME S.r.l.", "script": "Latn" },   // added in 0.4: as printed (§8.5)
       "roles": ["subject"],
       "identifiers": [ { "scheme": "VAT", "country": "IT", "value": "IT00000000001", "local_name": "Partita IVA" } ],
       "context": null,
@@ -456,6 +458,12 @@ Reasons of `INCOMPLETE_DOCUMENT` (extensible):
 | `missing_page` | A page is announced (page numbering, a missing `_pag2` photo) but not in the file. | `null` |
 | `missing_data` | A data item that the document type always prints is not printed (the registry number of a deed filed before registration). | path of the missing data |
 
+Reasons of `INFERRED` (extensible; added in 0.4):
+
+| `reason` | Meaning | `field` |
+|---|---|---|
+| `transliterated` | A name was converted to the plain form by the producer, because the document prints it neither in Latin letters nor in an MRZ (§8.5). | path of the name |
+
 Rules:
 - It states a **verifiable fact** about the file (a side, a page or a data item that is not there), never a guess about
   the legal state of the document (draft, pending registration…). The reason belongs in `message`.
@@ -516,9 +524,10 @@ languages (local names in the registry), not by single words of the field labels
     "driving_categories": []            // driving licence only: [{ "category": "B", "issue_date": "..." | null, "expiry_date": "..." | null }]
   },
   "holder": {
-    "surname": "Rossi",
-    "given_names": "Mario",
-    "full_name": "Mario Rossi",
+    "surname": "ROSSI",                  // names in plain form (§8.5)
+    "given_names": "MARIO",
+    "full_name": "MARIO ROSSI",
+    "original_name": null,               // added in 0.4: the name as printed when it is not plain (§8.5)
     "sex": "M",                          // M | F | X | null
     "birth_date": "1980-03-12",
     "birth_place": "Milano",
@@ -601,7 +610,8 @@ due diligence (Regulation (EU) 2024/1624, Art. 22(1)(a)(iii)) asks for it. `hold
 ```jsonc
 "data": {
   "company": {
-    "name": "ACME S.r.l.",
+    "name": "ACME S R L",                // plain form (§8.5)
+    "original_name": { "name": "ACME S.r.l.", "script": "Latn" },
     "legal_form": "Società a responsabilità limitata",
     "legal_form_code": "SRL",            // local abbreviation
     "status": "active",                  // active | inactive | in_liquidation | dissolved | bankrupt | unknown
@@ -631,7 +641,7 @@ due diligence (Regulation (EU) 2024/1624, Art. 22(1)(a)(iii)) asks for it. `hold
   },
   "officers": [                           // offices held: directors, auditors, secretaries, attorneys…
     { "person": {                         // party_person (changed in 0.4: more details, all nullable)
-        "full_name": "Mario Rossi", "given_names": "Mario", "surname": "Rossi",
+        "full_name": "MARIO ROSSI", "given_names": "MARIO", "surname": "ROSSI", "original_name": null,
         "birth_date": "1980-03-12", "birth_place": "Milano", "birth_country": "IT",
         "nationalities": ["IT"], "residence": null, "identifiers": [ ] },
       "roles": ["sole_director", "legal_representative"],
@@ -639,8 +649,9 @@ due diligence (Regulation (EU) 2024/1624, Art. 22(1)(a)(iii)) asks for it. `hold
       "nominee": null }                   // added in 0.4: true when the document says the office is held as nominee
   ],
   "shareholders": [                       // shareholders: persons or organizations
-    { "type": "person", "name": "Mario Rossi", "identifiers": [ ], "share_percentage": 60.0, "share_value": 6000.00, "nominee": null },
-    { "type": "organization", "name": "Beta Holding S.p.A.", "identifiers": [ ], "share_percentage": 40.0, "share_value": 4000.00, "nominee": null }
+    { "type": "person", "name": "MARIO ROSSI", "original_name": null, "identifiers": [ ], "share_percentage": 60.0, "share_value": 6000.00, "nominee": null },
+    { "type": "organization", "name": "BETA HOLDING S P A", "original_name": { "name": "Beta Holding S.p.A.", "script": "Latn" },
+      "identifiers": [ ], "share_percentage": 40.0, "share_value": 4000.00, "nominee": null }
   ],
   "beneficial_owners": [                  // added in 0.4 (§7.1)
     { "person": { /* party_person */ },
@@ -648,8 +659,8 @@ due diligence (Regulation (EU) 2024/1624, Art. 22(1)(a)(iii)) asks for it. `hold
       "since": "2015-06-01" }
   ],
   "ownership_structure": [                // added in 0.4 (§7.2)
-    { "owner": { "type": "organization", "name": "Beta Holding S.p.A.", "identifiers": [ ] },
-      "owned": { "type": "organization", "name": "ACME S.r.l.", "identifiers": [ ] },
+    { "owner": { "type": "organization", "name": "BETA HOLDING S P A", "original_name": { "name": "Beta Holding S.p.A.", "script": "Latn" }, "identifiers": [ ] },
+      "owned": { "type": "organization", "name": "ACME S R L", "original_name": { "name": "ACME S.r.l.", "script": "Latn" }, "identifiers": [ ] },
       "share_percentage": 40.0, "relationship": null }
   ],
   "additional_fields": {}                // other readable data not covered by the profile (see §8.4)
@@ -764,6 +775,58 @@ covered by the profile**, so nothing is lost while waiting for a later version.
 - Keys in English, `snake_case`; values as read.
 - When a key becomes frequent, the next version promotes it to an official profile field.
 - `{}` if there is nothing to add.
+
+### 8.5 Names: plain form and `original_name` (added in 0.4)
+
+Names are what other systems type, search and compare: bank transfers, registers, forms, keyboards of another country.
+So every name of a person or organization is written in the **plain form**, like the MRZ of a passport:
+
+| Kind | Allowed characters | Fields |
+|---|---|---|
+| person | capital letters `A`–`Z` and single spaces | `surname`, `given_names`, `full_name` of `key_entities.persons`, `data.holder`, `party_person` (officers, beneficial owners) |
+| organization | capital letters `A`–`Z`, digits `0`–`9` and single spaces | `name` of `key_entities.organizations`, `data.company`, `shareholders`, `ownership_structure` owner and owned; `affiliations[].organization` |
+
+No accents, special letters, apostrophes, hyphens, dots or other scripts. The order of the words stays the printed one.
+Not covered (they keep the document's language): authorities and registries (`issuing_authority`, `data.registry.name`),
+places, addresses and every other read value.
+
+**`original_name`** keeps the name **as printed** whenever it has any character outside the plain set (case aside);
+it is `null` when the printed name has only plain letters (and digits) and spaces, such as `Mario Rossi`.
+
+```jsonc
+"holder": {
+  "surname": "MUELLER", "given_names": "ANNA MARIA", "full_name": "ANNA MARIA MUELLER",
+  "original_name": { "full_name": "Anna Maria Müller", "given_names": "Anna Maria", "surname": "Müller", "script": "Latn" },
+  ...
+}
+"organizations": [
+  { "name": "ACME S R L", "original_name": { "name": "ACME S.r.l.", "script": "Latn" }, ... }
+]
+```
+
+- Persons: `{ full_name, given_names, surname, script }`; the three names are those printed, each `null` when it is
+  `null` in the plain form. Organizations and the single `name` of shareholders and owners: `{ name, script }`.
+- `script`: ISO 15924 code of the printed name, the most frequent script other than Latin among its letters, else `Latn`
+  (`Grek`, `Cyrl`, `Hani`, `Arab`, `Geor`…).
+
+**How the plain form is obtained**, in this order:
+
+1. **Identity document with an MRZ** (§6.1): the holder's names as in the MRZ (primary identifier = `surname`,
+   secondary = `given_names`, `<` = space). It is the form chosen by the issuing State and the one read at borders
+   and banks. When the MRZ cuts the name (the name field is full), rule 2 applies instead.
+2. **Latin form printed on the document** (passports and EU identity cards print it next to the national script),
+   converted with the DAIOCR table [`registry/name-transliteration.json`](registry/name-transliteration.json):
+   ICAO Doc 9303 Part 3 for Latin letters (`Ä`→`AE`, `Ö`→`OE`, `Ü`→`UE`, `Å`→`AA`, `Æ`→`AE`, `Ø`→`OE`, `ß`→`SS`,
+   `Ł`→`L`; other letters lose their accent: `É`→`E`, `Ñ`→`N`) and for Cyrillic, ELOT 743 for Greek; every other
+   ASCII character becomes a space, then spaces are collapsed. `D'Amico` → `D AMICO`, `Anne-Marie` → `ANNE MARIE`.
+3. **Only another script, no MRZ**: the producer transliterates the printed name, with the same table when it covers the
+   script, otherwise with the national romanization (Hanyu Pinyin without tones for Chinese, Hepburn for Japanese,
+   Revised Romanization for Korean, ICAO Doc 9303 for Arabic), and adds an `INFERRED` warning on the name with
+   `reason` `transliterated` (§5.7).
+
+The libraries implement the table (`daiocr.to_plain`, `DaiocrNames.ToPlain`). Converting a 0.3 file applies rule 2 to
+every name; a name with characters the table does not cover (for example Chinese) stops the conversion: analyse the
+original again.
 
 ---
 

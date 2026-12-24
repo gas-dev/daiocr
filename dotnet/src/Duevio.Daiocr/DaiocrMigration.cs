@@ -167,7 +167,10 @@ namespace Duevio.Daiocr
 
         /// <summary>0.4 adds the AMLR data (Regulation (EU) 2024/1624, Art. 22(1) and 62(1)). New fields are null or empty;
         /// officers with the role beneficial_owner are also listed in beneficial_owners, with the same person data only.</summary>
-        private static JsonObject From03(JsonObject d)
+        /// <summary>0.4: plain names and original_name (SPEC 8.5) on top of the AMLR fields.</summary>
+        private static JsonObject From03(JsonObject d) => DaiocrNames.PlainNames(From03Fields(d));
+
+        private static JsonObject From03Fields(JsonObject d)
         {
             d["daiocr_version"] = "0.4";
             // 0.3 had no reason: unknown, never derived from the message
