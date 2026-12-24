@@ -9,6 +9,10 @@ Backward compatible: every 0.2 file converts to 0.3 without losing data; the con
 and, for identity documents, adds `data.document.mrz_check` computed from `mrz`. Analysis: [docs/compatibility/0.2-to-0.3.md](docs/compatibility/0.2-to-0.3.md).
 
 ### Added
+- Warning code **`INCOMPLETE_DOCUMENT`** (2026-12-24, SPEC §5.7): the document lacks a part or a piece of data that its
+  type normally has (the back of an identity card, a page, the company registry number of a deed filed before
+  registration). The message says what is missing; `field` points to the missing data or is `null`. A verifiable fact,
+  never a guess about the legal state of the document. Additive: codes are extensible, the schema does not change.
 - Document type **2003 `articles_of_association`** (category `company_registry_extract`): deed of incorporation and/or
   articles of association (atto costitutivo / statuto, Gesellschaftsvertrag / Satzung, statuts, Memorandum and Articles
   of Association…). In AML checks it is often used like a registry extract, but it is a different document: its data

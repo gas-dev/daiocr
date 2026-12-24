@@ -433,7 +433,26 @@ Every entry has **all three fields**:
 | `field` | string \| null | Path of the field concerned (same notation as `unreadable_fields`), `null` if the warning is about the whole document. |
 
 **Warning codes** (extensible): `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`,
-`POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `NOTE` (generic note; also used for plain-text warnings converted from 0.1).
+`POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `INCOMPLETE_DOCUMENT`, `NOTE` (generic note; also used for
+plain-text warnings converted from 0.1).
+
+**`INCOMPLETE_DOCUMENT`** (added 2026-12-24) — the document lacks a part, or a piece of data, that its type normally has.
+The file is still processed and its data written; the warning tells the reader that the document is not complete and
+that a complete one should be requested. The `message` says **what** is missing; `field` is the path of the missing data
+when there is one, `null` when a whole side or page is missing. Examples:
+
+```json
+{ "code": "INCOMPLETE_DOCUMENT", "message": "Only the front of the identity card is present: the back is missing.", "field": null }
+{ "code": "INCOMPLETE_DOCUMENT", "message": "No registry number is printed for the company: the deed may precede its registration.", "field": "data.company.identifiers" }
+```
+
+Rules:
+- It states a **verifiable fact** about the file (a side, a page or a data item that is not there), never a guess about
+  the legal state of the document (draft, pending registration…). The reason belongs in `message`.
+- A producer writes it only when the missing part is checked against the text or the pages, not from the model's opinion
+  alone. Fields that would be on the missing part follow §9.1 (`probably_illegible`, "on a missing page"); no other
+  `ILLEGIBLE` / `PROBABLY_ILLEGIBLE` warning is needed for them.
+- A passport, or any one-sided document, is not incomplete because it has one side.
 
 > Changed in 0.2: plain-string warnings are no longer allowed, and `field` is always present.
 
