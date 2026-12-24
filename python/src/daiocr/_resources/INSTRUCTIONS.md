@@ -136,7 +136,10 @@ A page with no text keeps its number with `"text": ""` and a `NO_TEXT` warning.
 Use `warnings` for anything the reader should know. Every warning is an **object with all three keys**:
 `{"code": "...", "message": "...", "field": "data.holder.birth_place" | null}`.
 Codes: `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`, `POSSIBLE_HOMONYM`,
-`DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `NOTE`. The message is in English; `field` is `null` for the whole document.
+`DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `INCOMPLETE_DOCUMENT`, `NOTE`. The message is in English; `field` is `null` for the
+whole document. Use `INCOMPLETE_DOCUMENT` only for a part you can see is missing (the other side of a two-sided card, a
+page announced but not present, a data item the document type always prints) and say in the message what is missing;
+never use it to guess the legal state of the document.
 
 ## 4. Final checklist
 
