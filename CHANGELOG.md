@@ -5,6 +5,10 @@ All format versions `0.x` are **beta**; the first stable version will be explici
 
 ## 0.4 — 2026-12-21 (beta, current — draft)
 
+- **`warnings[].reason`** (added 2026-12-24, SPEC §5.7): machine-readable reason of a warning, `snake_case`, from the
+  list of its code; `null` when the code defines none. First list: `INCOMPLETE_DOCUMENT` → `missing_side`,
+  `missing_page`, `missing_data`. Conversion from 0.3 writes `null` (the reason is never derived from the message).
+
 Backward compatible: every 0.3 file converts to 0.4 without losing data; the new fields are written as `null` or `[]`.
 Purpose: carry in the file the data that EU AML rules ask for (Regulation (EU) 2024/1624 — AMLR, applicable from
 10 July 2027 — Art. 22(1) and 62(1)). Analysis: [docs/compatibility/0.3-to-0.4.md](docs/compatibility/0.3-to-0.4.md).

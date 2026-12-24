@@ -311,7 +311,8 @@ def _without_04(value, inside_officer=False):
     if isinstance(value, dict):
         out = {}
         for key, item in value.items():
-            if key in ("beneficial_owners", "ownership_structure", "protection_status", "country_of_incorporation", "entity_kind", "nominee"):
+            if key in ("beneficial_owners", "ownership_structure", "protection_status", "country_of_incorporation", "entity_kind", "nominee",
+                       "reason"):
                 continue
             if inside_officer and key in NEW_04:
                 continue
@@ -376,4 +377,17 @@ def test_holder_protection_status():
         doc["data"]["holder"]["protection_status"] = value
         assert errors(daiocr.validate(doc)) == []
     doc["data"]["holder"]["protection_status"] = "asylum"
+    assert errors(daiocr.validate(doc)) != []
+
+
+def test_warning_reason_04():
+    doc = _company_04()
+    assert doc["warnings"] and all(w["reason"] is None for w in doc["warnings"])   # 0.3 -> 0.4: unknown, never guessed
+    doc["warnings"].append({"code": "INCOMPLETE_DOCUMENT", "message": "No registry number is printed for the company.",
+                            "field": "data.company.identifiers", "reason": "missing_data"})
+    assert errors(daiocr.validate(doc)) == []
+    assert daiocr.DaiocrFile.from_dict(doc).warnings[-1].reason == "missing_data"
+    doc["warnings"][-1]["reason"] = "Missing Data"
+    assert errors(daiocr.validate(doc)) != []
+    del doc["warnings"][-1]["reason"]
     assert errors(daiocr.validate(doc)) != []

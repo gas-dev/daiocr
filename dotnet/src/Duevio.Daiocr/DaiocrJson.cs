@@ -96,7 +96,7 @@ namespace Duevio.Daiocr
             using var doc = JsonDocument.ParseValue(ref reader);
             var e = doc.RootElement;
             string? Str(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
-            return new DaiocrWarning { Code = Str("code"), Message = Str("message") ?? "", Field = Str("field") };
+            return new DaiocrWarning { Code = Str("code"), Message = Str("message") ?? "", Field = Str("field"), Reason = Str("reason") };
         }
 
         public override void Write(Utf8JsonWriter writer, DaiocrWarning value, JsonSerializerOptions options)
@@ -105,6 +105,7 @@ namespace Duevio.Daiocr
             writer.WriteString("code", value.Code);
             writer.WriteString("message", value.Message);
             writer.WriteString("field", value.Field);
+            writer.WriteString("reason", value.Reason);
             writer.WriteEndObject();
         }
     }

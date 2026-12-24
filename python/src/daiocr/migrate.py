@@ -134,6 +134,9 @@ def _from_0_3(doc: Dict[str, Any]) -> Dict[str, Any]:
     with the role beneficial_owner are also listed in beneficial_owners, with the same person data and nothing more."""
     d = copy.deepcopy(doc)
     d["daiocr_version"] = "0.4"
+    for warning in d.get("warnings") or []:
+        if isinstance(warning, dict):
+            warning.setdefault("reason", None)   # 0.3 had no reason: unknown, never derived from the message
     data = d.get("data")
     if not isinstance(data, dict):
         return d

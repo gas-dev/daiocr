@@ -177,7 +177,8 @@
     {
       "code": "NO_TEXT",
       "message": "Page 3 contains only signatures, no text recognized.",
-      "field": "pages[2]"
+      "field": "pages[2]",
+      "reason": null
     }
   ]
 }

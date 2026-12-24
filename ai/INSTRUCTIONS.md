@@ -133,18 +133,19 @@ One entry per page, `number` from 1 to `page_count`, `text` = the page text as r
 A page with no text keeps its number with `"text": ""` and a `NO_TEXT` warning.
 
 ### Step 8 — Warnings
-Use `warnings` for anything the reader should know. Every warning is an **object with all three keys**:
-`{"code": "...", "message": "...", "field": "data.holder.birth_place" | null}`.
+Use `warnings` for anything the reader should know. Every warning is an **object with all four keys**:
+`{"code": "...", "message": "...", "field": "data.holder.birth_place" | null, "reason": null}`.
 Codes: `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`, `POSSIBLE_HOMONYM`,
 `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `INCOMPLETE_DOCUMENT`, `NOTE`. The message is in English; `field` is `null` for the
 whole document. Use `INCOMPLETE_DOCUMENT` only for a part you can see is missing (the other side of a two-sided card, a
 page announced but not present, a data item the document type always prints) and say in the message what is missing;
-never use it to guess the legal state of the document.
+never use it to guess the legal state of the document. Its `reason` is `missing_side`, `missing_page` or
+`missing_data`; every other code has `reason` `null`.
 
 ## 4. Final checklist
 
 - [ ] Valid JSON, every key of the schema present at every level, no undefined keys.
-- [ ] Warnings are objects with `code`, `message`, `field`.
+- [ ] Warnings are objects with `code`, `message`, `field`, `reason`.
 - [ ] Steps you were not asked to perform have neutral empty values only.
 - [ ] `type_id` / `category` / `subtype` match the registry.
 - [ ] `summary` ≤ 300 characters; descriptions and contexts in `generated_language`.

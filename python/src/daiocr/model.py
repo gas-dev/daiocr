@@ -177,12 +177,14 @@ class Notice:
     message: str
     code: Optional[str] = None
     field: Optional[str] = None
+    reason: Optional[str] = None
+    """Machine-readable reason of the code (0.4), e.g. ``missing_side`` for ``INCOMPLETE_DOCUMENT``."""
 
     @classmethod
     def from_value(cls, v: Any) -> "Notice":
         if isinstance(v, str):
             return cls(message=v)
-        return cls(message=v.get("message", ""), code=v.get("code"), field=v.get("field"))
+        return cls(message=v.get("message", ""), code=v.get("code"), field=v.get("field"), reason=v.get("reason"))
 
 
 @dataclass

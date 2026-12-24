@@ -170,12 +170,14 @@
     {
       "code": "DOCUMENT_EXPIRED",
       "message": "The document expired on 2025-06-30.",
-      "field": "data.document.expiry_date"
+      "field": "data.document.expiry_date",
+      "reason": null
     },
     {
       "code": "PROBABLY_ILLEGIBLE",
       "message": "Field expected on this model but not found on the scan.",
-      "field": "data.holder.sex"
+      "field": "data.holder.sex",
+      "reason": null
     }
   ]
 }

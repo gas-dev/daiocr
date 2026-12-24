@@ -170,6 +170,10 @@ namespace Duevio.Daiocr
         private static JsonObject From03(JsonObject d)
         {
             d["daiocr_version"] = "0.4";
+            // 0.3 had no reason: unknown, never derived from the message
+            if (d["warnings"] is JsonArray warnings)
+                foreach (var warning in warnings.OfType<JsonObject>())
+                    if (!warning.ContainsKey("reason")) warning["reason"] = null;
             if (d["data"] is not JsonObject data) return d;
             if (data["holder"] is JsonObject holder && !holder.ContainsKey("protection_status")) holder["protection_status"] = null;
             if (data["company"] is not JsonObject company) return d;

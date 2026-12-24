@@ -424,7 +424,7 @@ List of objects reporting unreadable pages, expired documents, uncertain data, M
 Every entry has **all three fields**:
 
 ```json
-{ "code": "DOCUMENT_EXPIRED", "message": "The document expired on 2025-06-30.", "field": "data.document.expiry_date" }
+{ "code": "DOCUMENT_EXPIRED", "message": "The document expired on 2025-06-30.", "field": "data.document.expiry_date", "reason": null }
 ```
 
 | Field | Type | Description |
@@ -432,6 +432,7 @@ Every entry has **all three fields**:
 | `code` | string | `UPPER_SNAKE_CASE` code (list below). |
 | `message` | string | Explanation in English. |
 | `field` | string \| null | Path of the field concerned (same notation as `unreadable_fields`), `null` if the warning is about the whole document. |
+| `reason` | string \| null | Machine-readable reason, `snake_case`, from the list given for the code below; `null` when the code defines no reasons. The human explanation stays in `message`. *(added in 0.4)* |
 
 **Warning codes** (extensible): `LOW_CONFIDENCE`, `ILLEGIBLE`, `PROBABLY_ILLEGIBLE`, `INFERRED`, `NO_TEXT`,
 `POSSIBLE_HOMONYM`, `DOCUMENT_EXPIRED`, `MRZ_MISMATCH`, `INCOMPLETE_DOCUMENT`, `NOTE` (generic note; also used for
@@ -443,9 +444,17 @@ that a complete one should be requested. The `message` says **what** is missing;
 when there is one, `null` when a whole side or page is missing. Examples:
 
 ```json
-{ "code": "INCOMPLETE_DOCUMENT", "message": "Only the front of the identity card is present: the back is missing.", "field": null }
-{ "code": "INCOMPLETE_DOCUMENT", "message": "No registry number is printed for the company: the deed may precede its registration.", "field": "data.company.identifiers" }
+{ "code": "INCOMPLETE_DOCUMENT", "message": "Only the front of the identity card is present: the back is missing.", "field": null, "reason": "missing_side" }
+{ "code": "INCOMPLETE_DOCUMENT", "message": "No registry number is printed for the company: the deed may precede its registration.", "field": "data.company.identifiers", "reason": "missing_data" }
 ```
+
+Reasons of `INCOMPLETE_DOCUMENT` (extensible):
+
+| `reason` | Meaning | `field` |
+|---|---|---|
+| `missing_side` | One side of a two-sided document is not in the file (the back of an identity card). | `null` |
+| `missing_page` | A page is announced (page numbering, a missing `_pag2` photo) but not in the file. | `null` |
+| `missing_data` | A data item that the document type always prints is not printed (the registry number of a deed filed before registration). | path of the missing data |
 
 Rules:
 - It states a **verifiable fact** about the file (a side, a page or a data item that is not there), never a guess about
@@ -456,6 +465,7 @@ Rules:
 - A passport, or any one-sided document, is not incomplete because it has one side.
 
 > Changed in 0.2: plain-string warnings are no longer allowed, and `field` is always present.
+> Changed in 0.4: `reason` is always present (`null` for every code that defines no reasons).
 
 ---
 

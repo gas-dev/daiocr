@@ -256,7 +256,8 @@
         "required": [
           "code",
           "message",
-          "field"
+          "field",
+          "reason"
         ],
         "properties": {
           "code": {
@@ -271,6 +272,14 @@
               "string",
               "null"
             ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "description": "Machine-readable reason (snake_case) from the list of the code (SPEC 5.7), null when the code defines none"
           }
         },
         "additionalProperties": false

@@ -94,12 +94,14 @@
     {
       "code": "NO_TEXT",
       "message": "No readable text on page 1.",
-      "field": "pages[0].text"
+      "field": "pages[0].text",
+      "reason": null
     },
     {
       "code": "LOW_CONFIDENCE",
       "message": "Image too blurred to classify the document.",
-      "field": "document_type"
+      "field": "document_type",
+      "reason": null
     }
   ]
 }

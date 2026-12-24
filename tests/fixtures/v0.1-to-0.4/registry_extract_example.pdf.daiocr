@@ -308,7 +308,8 @@
     {
       "code": "PROBABLY_ILLEGIBLE",
       "message": "Extract reference number not found: probably cropped out of the scan.",
-      "field": "data.registry.document_number"
+      "field": "data.registry.document_number",
+      "reason": null
     }
   ]
 }

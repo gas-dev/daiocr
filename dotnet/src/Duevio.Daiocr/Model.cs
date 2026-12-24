@@ -244,6 +244,8 @@ namespace Duevio.Daiocr
         public string? Code { get; set; }
         public string Message { get; set; } = "";
         public string? Field { get; set; }
+        /// <summary>Machine-readable reason of the code (0.4), e.g. "missing_side" for INCOMPLETE_DOCUMENT.</summary>
+        public string? Reason { get; set; }
     }
 
     public sealed class Address
