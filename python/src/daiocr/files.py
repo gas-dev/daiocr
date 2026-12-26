@@ -7,6 +7,7 @@ import json
 import mimetypes
 import os
 import re
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Union
@@ -102,6 +103,30 @@ def make_source(original: PathLike, page_count: int, mime_type: Optional[str] = 
     }
 
 
+MATCH, MISMATCH, MISSING, UNVERIFIED = "match", "mismatch", "missing", "unverified"
+_SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
+
+
+def verify_source(path: PathLike) -> str:
+    """Compare the original document with the hash in its sidecar. ``path`` may be either of the two.
+
+    Returns ``"match"``, ``"mismatch"`` (the original is not the file that was processed), ``"missing"``
+    (no original next to the sidecar) or ``"unverified"`` (the sidecar has no usable ``source.sha256``).
+    Raises like :func:`load` if the sidecar itself cannot be read.
+    """
+    sc = sidecar_path(path)
+    with open(sc, encoding="utf-8-sig") as f:
+        data = json.load(f)
+    original = original_path(sc)
+    if not original.is_file():
+        return MISSING
+    source = data.get("source") if isinstance(data, dict) else None
+    expected = source.get("sha256") if isinstance(source, dict) else None
+    if not isinstance(expected, str) or not _SHA256.match(expected):
+        return UNVERIFIED
+    return MATCH if sha256_of(original) == expected.lower() else MISMATCH
+
+
 def _previous_revision(sc: Path) -> int:
     try:
         with open(sc, encoding="utf-8-sig") as f:
@@ -124,7 +149,8 @@ def save(
       ``keep_history`` is False, in which case it is overwritten.
     - ``max_history`` keeps only the N most recent history files (the oldest are deleted).
     - ``set_revision`` sets ``processing.revision`` to previous revision + 1 (1 for a new file).
-    - The file is written atomically, UTF-8 without BOM.
+    - The new file is fully written first and then replaces the current one in a single step: if anything
+      fails, the current sidecar stays valid and in place. UTF-8 without BOM.
     """
     data = document.raw if isinstance(document, DaiocrFile) else document
     data = json.loads(json.dumps(data))  # deep copy; also checks it is serialisable
@@ -135,23 +161,25 @@ def save(
         rev = (_previous_revision(sc) or len(history_files(sc))) + 1 if existing else 1
         data.setdefault("processing", {})["revision"] = rev
 
-    if existing and keep_history:
-        olds = history_files(sc)
-        last = int(_HISTORY.match(olds[-1].name).group("n")) if olds else 0
-        os.replace(sc, sc.with_name(f"{sc.name}.old{last + 1}"))
-        if max_history is not None:
-            olds = history_files(sc)
-            for old in olds[: max(0, len(olds) - max_history)]:
-                old.unlink()
-
     fd, tmp = tempfile.mkstemp(prefix=".daiocr-", dir=str(sc.parent))
+    history = None
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
             json.dump(data, f, ensure_ascii=False, indent=2)
             f.write("\n")
+        if existing and keep_history:
+            olds = history_files(sc)
+            last = int(_HISTORY.match(olds[-1].name).group("n")) if olds else 0
+            history = sc.with_name(f"{sc.name}.old{last + 1}")
+            shutil.copy2(sc, history)  # a copy: the current sidecar never disappears
         os.replace(tmp, sc)
     except BaseException:
-        if os.path.exists(tmp):
-            os.unlink(tmp)
+        for leftover in (tmp, history):
+            if leftover is not None and os.path.exists(leftover):
+                os.unlink(leftover)
         raise
+    if history is not None and max_history is not None:
+        olds = history_files(sc)
+        for old in olds[: max(0, len(olds) - max_history)]:
+            old.unlink()
     return sc

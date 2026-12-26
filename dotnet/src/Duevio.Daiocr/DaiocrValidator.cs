@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace Duevio.Daiocr
@@ -23,7 +25,7 @@ namespace Duevio.Daiocr
     /// Covers the core structural rules and every rule a JSON Schema cannot express (registry, page coverage,
     /// unreadable fields, processing steps, file name). Missing or undefined keys (P2) are not visible after
     /// deserialization: for exhaustive schema validation, feed <see cref="DaiocrJson.SchemaFor"/>
-    /// to a JSON Schema 2020-12 validator, or use the Python validator (<c>daiocr validate</c>).
+    /// to a JSON Schema 2020-12 validator (see <see cref="ValidateFileStrict"/>), or use the Python validator (<c>daiocr validate</c>).
     /// </remarks>
     public static class DaiocrValidator
     {
@@ -32,20 +34,86 @@ namespace Duevio.Daiocr
         private static readonly Regex Language = new Regex("^[a-z]{2}$");
         private static readonly Regex Country = new Regex("^[A-Z]{2}$");
 
+        /// <summary>Validate a sidecar on disk. Malformed content never throws: it is reported as errors.</summary>
         public static IReadOnlyList<ValidationIssue> ValidateFile(string path, DocumentTypeRegistry? registry = null)
         {
             string sc = DaiocrFiles.SidecarPath(path);
-            DaiocrDocument doc;
-            try { doc = DaiocrFiles.Load(sc); }
-            catch (JsonException e) { return new[] { new ValidationIssue("error", "", "invalid JSON: " + e.Message) }; }
-            catch (NotSupportedException e) { return new[] { new ValidationIssue("warning", "daiocr_version", e.Message) }; }
-            return Validate(doc, registry, sc);
+            return ValidateText(File.ReadAllText(sc, Encoding.UTF8), registry, sc, "warning");
         }
 
-        public static IReadOnlyList<ValidationIssue> Validate(DaiocrDocument doc, DocumentTypeRegistry? registry = null, string? sidecarFile = null)
+        /// <summary>Strict validation: "no errors" means that every check was really made. A check that cannot run
+        /// (version unknown to this library, legacy names that cannot be converted, no JSON Schema check) is an error.</summary>
+        /// <param name="path">The original document or its sidecar.</param>
+        /// <param name="schemaCheck">Runs a JSON Schema 2020-12 validator of your choice: receives the file and the official
+        /// schema of its version (both JSON text) and returns one message per violation. This library has no schema
+        /// validator of its own, so with <c>null</c> the result always has an error.</param>
+        /// <param name="registry">Document type registry; the bundled one by default.</param>
+        /// <param name="checkSource">Also require the original document to match <c>source.sha256</c>.</param>
+        public static IReadOnlyList<ValidationIssue> ValidateFileStrict(string path, Func<string, string, IEnumerable<string>>? schemaCheck,
+            DocumentTypeRegistry? registry = null, bool checkSource = false)
         {
-            var reg = registry ?? DocumentTypeRegistry.Default;
+            string sc = DaiocrFiles.SidecarPath(path);
+            string json = File.ReadAllText(sc, Encoding.UTF8);
+            var issues = new List<ValidationIssue>(ValidateText(json, registry, sc, "error"));
+
+            JsonObject? root;
+            try { root = JsonNode.Parse(json) as JsonObject; }
+            catch (JsonException) { return issues; }      // already reported
+            if (root == null) return issues;
+
+            string? version = root["daiocr_version"] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+            if (version == null || !DaiocrMigration.SupportedVersions.Contains(version))
+            {
+                if (!issues.Any(i => i.IsError && i.Path == "daiocr_version"))
+                    issues.Add(new ValidationIssue("error", "daiocr_version", "missing or unknown version; schema check skipped"));
+            }
+            else if (schemaCheck == null)
+                issues.Add(new ValidationIssue("error", "", "JSON Schema check skipped: no schemaCheck given"));
+            else
+                issues.AddRange(schemaCheck(json, DaiocrJson.SchemaFor(version)).Select(m => new ValidationIssue("error", "", m)));
+
+            if (checkSource)
+            {
+                var result = DaiocrFiles.VerifySource(sc);
+                if (result != SourceVerification.Match)
+                    issues.Add(new ValidationIssue("error", "source.sha256", result == SourceVerification.Mismatch
+                        ? "the original document is not the file that was processed (mismatch)"
+                        : $"original document not verified ({result.ToString().ToLowerInvariant()})"));
+            }
+            return issues;
+        }
+
+        private static IReadOnlyList<ValidationIssue> ValidateText(string json, DocumentTypeRegistry? registry, string sidecar, string skipped)
+        {
+            DaiocrDocument doc;
+            try { doc = DaiocrJson.Parse(json); }
+            catch (JsonException e) { return new[] { new ValidationIssue("error", "", "invalid JSON or wrong types: " + e.Message) }; }
+            catch (NameNotConvertibleException e)
+            {
+                return new[] { new ValidationIssue(skipped, "", $"checks skipped, the file cannot be converted to {DaiocrMigration.CurrentVersion}: {e.Message}") };
+            }
+            catch (Exception e) { return new[] { Malformed(e) }; }
+            return Validate(doc, registry, sidecar, skipped);
+        }
+
+        private static ValidationIssue Malformed(Exception e) =>
+            new ValidationIssue("error", "", $"malformed content, checks not completed ({e.GetType().Name}: {e.Message})");
+
+        /// <summary>Validate a loaded document. Malformed content never throws: it is reported as errors.</summary>
+        public static IReadOnlyList<ValidationIssue> Validate(DaiocrDocument doc, DocumentTypeRegistry? registry = null, string? sidecarFile = null) =>
+            Validate(doc, registry, sidecarFile, "warning");
+
+        private static IReadOnlyList<ValidationIssue> Validate(DaiocrDocument doc, DocumentTypeRegistry? registry, string? sidecarFile, string skipped)
+        {
             var issues = new List<ValidationIssue>();
+            // nulls where the format has objects or lists: an invalid document, not a failure of the caller
+            try { Check(doc, registry ?? DocumentTypeRegistry.Default, sidecarFile, skipped, issues); }
+            catch (Exception e) { issues.Add(Malformed(e)); }
+            return issues;
+        }
+
+        private static void Check(DaiocrDocument doc, DocumentTypeRegistry reg, string? sidecarFile, string skipped, List<ValidationIssue> issues)
+        {
             void Error(string p, string m) => issues.Add(new ValidationIssue("error", p, m));
             void Warn(string p, string m) => issues.Add(new ValidationIssue("warning", p, m));
 
@@ -53,7 +121,7 @@ namespace Duevio.Daiocr
             if (doc.WasMigrated)
                 Warn("daiocr_version", $"legacy version {doc.OriginalVersion}, converted in memory; convert the file with DaiocrMigration.MigrateFile (current: {DaiocrMigration.CurrentVersion})");
             else if (doc.DaiocrVersion != DaiocrMigration.CurrentVersion)
-                Warn("daiocr_version", $"version '{doc.DaiocrVersion}' is not known to this library (newer?); reading leniently");
+                issues.Add(new ValidationIssue(skipped, "daiocr_version", $"version '{doc.DaiocrVersion}' is not known to this library (newer?); reading leniently"));
 
             // structure
             if (string.IsNullOrEmpty(doc.Processing.GeneratedAt)) Error("processing.generated_at", "required");
@@ -135,7 +203,6 @@ namespace Duevio.Daiocr
                 if (DaiocrFiles.IsSidecar(expected) && expected.Substring(0, expected.Length - DaiocrFiles.Suffix.Length) != doc.Source.FileName)
                     Error("source.file_name", $"'{doc.Source.FileName}' does not match the sidecar name '{expected}'");
             }
-            return issues;
         }
 
         private static void CheckSteps(DaiocrDocument doc, Action<string, string> error, Action<string, string> warn)
