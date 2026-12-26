@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional, Union
 
 from .migrate import CURRENT_VERSION, NO_PROFILE_CATEGORIES, SUPPORTED_VERSIONS
 from .model import DaiocrFile
+from .names import NameNotConvertible
 from .registry import Registry, _resource_text, registry as bundled_registry
 
 ERROR = "error"
@@ -36,11 +37,11 @@ def schema(version: str = CURRENT_VERSION) -> dict:
     return json.loads(_resource_text(f"daiocr-{version}.schema.json"))
 
 
-def _schema_issues(data: Any, version: str) -> List[Issue]:
+def _schema_issues(data: Any, version: str, skipped: str = WARNING) -> List[Issue]:
     try:
         import jsonschema
     except ImportError:
-        return [Issue(WARNING, "", "JSON Schema check skipped: install 'daiocr[validate]' (jsonschema)")]
+        return [Issue(skipped, "", "JSON Schema check skipped: install 'daiocr[validate]' (jsonschema)")]
     validator = jsonschema.Draft202012Validator(schema(version), format_checker=jsonschema.FormatChecker())
     issues = []
     for err in sorted(validator.iter_errors(data), key=lambda e: list(e.absolute_path)):
@@ -119,30 +120,47 @@ def _check_steps(doc: DaiocrFile, out: List[Issue]) -> None:
 
 
 def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Registry] = None,
-             sidecar_file: Optional[Union[str, Path]] = None) -> List[Issue]:
+             sidecar_file: Optional[Union[str, Path]] = None, strict: bool = False) -> List[Issue]:
     """Return every problem found. An empty list (or warnings only) means the document is valid.
 
     The file is checked against the JSON Schema **of its own version** (``daiocr_version``); a file of an
     older version also gets a warning suggesting ``daiocr migrate``. Semantic checks: pages vs ``page_count``,
     ``type_id`` vs registry, page coverage of ``documents``, ``unreadable_fields`` paths, key entity pages,
     processing steps (0.2+) and, when the file path is known, ``source.file_name``.
+
+    Malformed content never raises: it is reported as errors. When a check cannot run (``jsonschema`` not
+    installed, version unknown to this library, legacy names that cannot be converted) the result has a
+    warning; with ``strict=True`` it is an error, so "no errors" means that every check was really made.
     """
+    skipped = ERROR if strict else WARNING
     raw = document.raw if isinstance(document, DaiocrFile) else document
     version = raw.get("daiocr_version") if isinstance(raw, dict) else None
     issues: List[Issue] = []
 
     if version in SUPPORTED_VERSIONS:
-        issues += _schema_issues(raw, version)
+        issues += _schema_issues(raw, version, skipped)
     else:
-        issues.append(Issue(WARNING, "daiocr_version",
+        issues.append(Issue(skipped, "daiocr_version",
                             f"version {version!r} is not known to this library (newer?); schema check skipped"))
     if version in SUPPORTED_VERSIONS and version != CURRENT_VERSION:
         issues.append(Issue(WARNING, "daiocr_version",
                             f"legacy version {version}; convert with 'daiocr migrate' (current: {CURRENT_VERSION})"))
 
-    # semantic checks run on the current-version view of the file
+    if not isinstance(raw, dict):
+        return [Issue(ERROR, "", "a .daiocr document must be a JSON object")]
+    try:
+        _semantic_checks(raw, registry or bundled_registry(), sidecar_file, issues)
+    except NameNotConvertible as e:
+        issues.append(Issue(skipped, "", f"semantic checks skipped, the file cannot be converted to {CURRENT_VERSION}: {e}"))
+    except Exception as e:  # wrong types anywhere in the file: an invalid document, not a failure of the caller
+        issues.append(Issue(ERROR, "", f"malformed content, semantic checks not completed ({type(e).__name__}: {e})"))
+    return issues
+
+
+def _semantic_checks(raw: Dict[str, Any], reg: Registry, sidecar_file: Optional[Union[str, Path]],
+                     issues: List[Issue]) -> None:
+    """Rules a schema cannot express, checked on the current-version view of the file."""
     doc = DaiocrFile.from_dict(raw)
-    reg = registry or bundled_registry()
     data = doc.raw
 
     page_count = doc.page_count
@@ -201,16 +219,28 @@ def validate(document: Union[DaiocrFile, Dict[str, Any]], registry: Optional[Reg
         if expected.endswith(".daiocr") and expected[: -len(".daiocr")] != doc.file_name:
             issues.append(Issue(ERROR, "source.file_name",
                                 f"'{doc.file_name}' does not match the sidecar name '{expected}'"))
-    return issues
 
 
-def validate_file(path: Union[str, Path], registry: Optional[Registry] = None) -> List[Issue]:
-    """Load and validate a sidecar file (JSON syntax errors are reported as issues)."""
-    from .files import sidecar_path
+def validate_file(path: Union[str, Path], registry: Optional[Registry] = None, strict: bool = False,
+                  check_source: bool = False) -> List[Issue]:
+    """Load and validate a sidecar file (JSON syntax errors are reported as issues).
+
+    ``strict``: see :func:`validate`. ``check_source=True`` also compares the original document with
+    ``source.sha256`` (:func:`daiocr.verify_source`): a mismatch is an error; an original that is missing or
+    cannot be verified is a warning, or an error with ``strict``.
+    """
+    from .files import MATCH, MISMATCH, sidecar_path, verify_source
     sc = sidecar_path(path)
     try:
         with open(sc, encoding="utf-8") as f:
             data = json.load(f)
-    except ValueError as e:
+    except (ValueError, RecursionError) as e:
         return [Issue(ERROR, "", f"invalid JSON or encoding: {e}")]
-    return validate(data, registry=registry, sidecar_file=sc)
+    issues = validate(data, registry=registry, sidecar_file=sc, strict=strict)
+    if check_source:
+        result = verify_source(sc)
+        if result == MISMATCH:
+            issues.append(Issue(ERROR, "source.sha256", "the original document is not the file that was processed (mismatch)"))
+        elif result != MATCH:
+            issues.append(Issue(ERROR if strict else WARNING, "source.sha256", f"original document not verified ({result})"))
+    return issues

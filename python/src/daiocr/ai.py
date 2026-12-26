@@ -12,6 +12,7 @@ Typical flow::
 
     doc = ai.assemble(model_json,
                       source=make_source("scan.pdf", page_count=len(page_texts)),
+                      pages=page_texts,                   # the OCR text, never the model's copy
                       producer={"name": "my-app", "version": "1.0"},
                       ocr_engine={"name": "my-ocr", "version": "1.0"},
                       ai_engine={"name": "my-model", "version": "2026-11"},
@@ -27,7 +28,7 @@ from __future__ import annotations
 import copy
 import json
 from datetime import datetime, timezone
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence, Union
 
 from .registry import _resource_text
 from .migrate import CURRENT_VERSION, NO_PROFILE_CATEGORIES
@@ -151,18 +152,42 @@ def step(status: str, engine: Optional[Dict[str, Any]] = None, completed_at: Opt
 AI_STEPS = ("classification", "summary", "key_entities", "data")
 
 
+def ocr_pages(pages: Sequence[Union[str, Dict[str, Any]]]) -> List[Dict[str, Any]]:
+    """Build the ``pages`` block (SPEC §5.6) from the OCR output, text unchanged.
+
+    Each item is the page text, or ``{"text", "confidence", "language"}`` when the engine gives more;
+    what the engine does not give is ``null``.
+    """
+    if isinstance(pages, (str, bytes, dict)):
+        raise TypeError("pages must be a list with one item per page")
+    out = []
+    for number, page in enumerate(pages, start=1):
+        item = {"text": page} if isinstance(page, str) else page
+        if not isinstance(item, dict) or not isinstance(item.get("text"), str):
+            raise TypeError(f"page {number}: expected the OCR text or a dict with a 'text' string")
+        if item.get("number", number) != number:
+            raise ValueError(f"page {number}: found number {item['number']!r}, pages must be 1, 2, 3… in order")
+        out.append({"number": number, "text": item["text"],
+                    "confidence": item.get("confidence"), "language": item.get("language")})
+    return out
+
+
 def assemble(content: Any, source: Dict[str, Any], producer: Optional[Dict[str, Any]] = None,
              ocr_engine: Optional[Dict[str, Any]] = None, ai_engine: Optional[Dict[str, Any]] = None,
              performed: Sequence[str] = ("ocr",) + AI_STEPS,
              steps: Optional[Dict[str, Dict[str, Any]]] = None,
              detected_languages: Optional[List[str]] = None, generated_at: Optional[str] = None,
-             revision: int = 1) -> Dict[str, Any]:
+             revision: int = 1,
+             pages: Optional[Sequence[Union[str, Dict[str, Any]]]] = None) -> Dict[str, Any]:
     """Merge the model output with the producer blocks into a complete document, in canonical key order.
 
     - ``content``: the model output, dict or JSON string.
     - ``performed``: the steps actually run in this pass; the others are written as ``not_performed``.
       The ``data`` step becomes ``not_applicable`` for categories without a data profile.
     - ``ocr_engine`` / ``ai_engine``: engines recorded on the performed steps (``ocr`` / the AI steps).
+    - ``pages``: the OCR output, one item per page (see :func:`ocr_pages`). It replaces whatever the model
+      returned in ``pages``, so a model can never alter the raw text. **Always pass it** when a separate OCR
+      engine read the document; without it the model's own ``pages`` are kept.
     - ``steps``: explicit entries that override the computed ones, e.g. for a fallback::
 
           steps={"data": ai.step("completed", engine=model_b, completed_at=now,
@@ -173,6 +198,11 @@ def assemble(content: Any, source: Dict[str, Any], producer: Optional[Dict[str, 
     body = json.loads(content) if isinstance(content, str) else copy.deepcopy(content)
     for block in PRODUCER_BLOCKS:
         body.pop(block, None)
+    if pages is not None:
+        body["pages"] = ocr_pages(pages)
+        expected = source.get("page_count")
+        if expected != len(body["pages"]):
+            raise ValueError(f"{len(body['pages'])} OCR pages, source.page_count is {expected}")
     if detected_languages is None:
         detected_languages = sorted({p.get("language") for p in body.get("pages", [])
                                      if isinstance(p, dict) and p.get("language")})

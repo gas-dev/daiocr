@@ -15,7 +15,8 @@ Everything a language model needs to write correct `.daiocr` files, with any pro
 1. Run OCR on the scan → one text per page.
 2. Call the model with `INSTRUCTIONS.md` as system prompt, the page texts as user message
    (`daiocr.ai.user_message()` formats them) and `tool-definition.json` as the forced tool / JSON output schema.
-3. Merge the model output with the producer blocks (`daiocr.ai.assemble()`): file name, size, SHA-256, page count,
+3. Merge the model output with the producer blocks and the OCR text (`daiocr.ai.assemble(..., pages=page_texts)`; the
+   model's copy of the pages is discarded): file name, size, SHA-256, page count,
    timestamp, revision and engines come from your program, never from the model.
 4. Validate (`daiocr.validate()`), and on errors retry or send the issues back to the model.
 5. Save next to the original (`daiocr.save()`), which keeps the previous version as `.daiocr.oldN`.

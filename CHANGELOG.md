@@ -16,7 +16,9 @@ All format versions `0.x` are **beta**; the first stable version will be explici
   `daiocr.to_plain` and `DaiocrNames.ToPlain`. New reason `transliterated` for `INFERRED`. Conversion from 0.3 applies
   the table; names it cannot convert (e.g. Chinese) stop the conversion; plain names lose only their letter case.
 
-Backward compatible: every 0.3 file converts to 0.4 without losing data; the new fields are written as `null` or `[]`.
+Backward compatible: 0.3 files convert to 0.4 and the new fields are written as `null` or `[]`. Two limits, both from the
+plain names: a name the table cannot convert (e.g. Chinese) stops the conversion, and an already plain name loses its
+letter case (`Mario Rossi` → `MARIO ROSSI`).
 Purpose: carry in the file the data that EU AML rules ask for (Regulation (EU) 2024/1624 — AMLR, applicable from
 10 July 2027 — Art. 22(1) and 62(1)). Analysis: [docs/compatibility/0.3-to-0.4.md](docs/compatibility/0.3-to-0.4.md).
 
@@ -34,8 +36,17 @@ Purpose: carry in the file the data that EU AML rules ask for (Regulation (EU) 2
 - AI kit: `ai/structured-output-schema.json` and `daiocr.ai.portable_content_schema()` — the content schema for
   structured-output engines that reject the official one (verified with Mistral OCR 4.1 and OCR 3 document annotation);
   `include_pages=False` for engines that run OCR and extraction in one call. Guide: [docs/structured-output.md](docs/structured-output.md).
+- `daiocr.ai.assemble(pages=…)`: the OCR output goes in the file unchanged, whatever the model returned (SPEC §5.6).
+- `daiocr.verify_source` / `DaiocrFiles.VerifySource`: compares the original with `source.sha256` (match, mismatch,
+  missing, unverified). CLI: `daiocr validate --source`.
+- Strict validation, where a check that cannot run is an error: `validate(strict=True)`, `daiocr validate --strict`,
+  `DaiocrValidator.ValidateFileStrict` (which takes the JSON Schema validator to use: the .NET library has none).
 
 ### Fixed
+- `save` / `DaiocrFiles.Save` write the new file completely before replacing the current one: a failed write no longer
+  leaves the document without its `.daiocr` (SPEC §3.1).
+- Validators report malformed files as errors instead of raising exceptions; a valid 0.3 file whose names cannot be
+  converted gives a warning.
 - AI kit: `content_schema()` / `ai/tool-definition.json` no longer contain the conditional rules on `processing.steps`.
   Without `processing` in the model's answer those `if` were always true and forced empty results (`summary: ""`,
   no key entities, `data: null`) on engines that enforce `if` / `then`. The rules are still checked by the validator

@@ -77,6 +77,8 @@ scans/
 - On reprocessing, the producer renames the current `<original>.daiocr` to `<original>.daiocr.old<N>`, where `N` is the
   highest existing number + 1 (starting from `old1`), then writes the new `<original>.daiocr`.
   **Higher number = more recent.** Existing history files are never renamed or modified.
+- The new file must be completely written (under a temporary name in the same folder) **before** the current one is
+  touched, so that a failed write never leaves the document without its valid `.daiocr`.
 - History files keep their content unchanged (including their own `processing.generated_at`).
 - Cleanup is up to the user: all history can be removed with a single filter, e.g. `*.daiocr.old*`.
 - The specification does not impose a maximum number of history files; a producer may offer a configurable limit
@@ -89,7 +91,7 @@ scans/
 
 ```jsonc
 {
-  "daiocr_version": "0.2",            // specification version
+  "daiocr_version": "0.4",            // specification version
   "source":         { ... },          // the original file
   "processing":     { ... },          // when it was generated, which steps were run, with which engines
   "generated_language": "it",         // language of generated texts (ISO 639-1)
@@ -118,7 +120,7 @@ the long page text is at the end.
 | `file_name` | string | Name of the original file. |
 | `mime_type` | string | E.g. `application/pdf`, `image/jpeg`. |
 | `size_bytes` | integer | File size. |
-| `sha256` | string | Hash of the original file. |
+| `sha256` | string | SHA-256 of the original file. Readers that act on the data (e.g. identity checks) should compare it with the original when they have it: a valid `.daiocr` next to a changed original describes another file. |
 | `page_count` | integer | Number of pages (1 for an image). |
 
 ### 5.2 `processing`
@@ -416,7 +418,8 @@ they will stay empty.
 - One entry per page, in order, numbered from 1. A single image counts as one page.
 - The number of entries always equals `source.page_count`: a page with no recognized text (blank, photo only,
   unreadable) **keeps its number** with `"text": ""`.
-- `text` is the raw OCR text, with `\n` for line breaks.
+- `text` is the raw OCR text, with `\n` for line breaks. When a separate OCR engine read the document, the producer
+  writes its output here itself: never the copy returned by a language model, which may silently change a digit or a word.
 - Every entry has all four fields: `number`, `text`, `confidence` (0–1 or `null`), `language` (ISO 639-1 or `null`).
 - A single page can be extracted simply with `pages[n-1]`.
 
@@ -864,7 +867,7 @@ Doubts about single fields go into `warnings` with the field path, e.g.:
 { "code": "LOW_CONFIDENCE", "field": "data.holder.birth_place", "message": "Text partially illegible" }
 ```
 
-Per-field confidence is **not** part of 0.2; it is planned for a later version (see §11, §12).
+Per-field confidence is **not** part of 0.4; it is planned for a later version (see §11, §12).
 
 ---
 

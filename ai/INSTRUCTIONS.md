@@ -2,7 +2,7 @@
 
 > **Audience:** a language model (LLM) that receives the OCR text of a scanned document and must produce
 > its `.daiocr` sidecar. Load this file as the system prompt, or point your agent to it.
-> Authoritative references: [SPEC.md](../SPEC.md), [schema](../schema/daiocr-0.1.schema.json),
+> Authoritative references: [SPEC.md](../SPEC.md), [schema](../schema/daiocr-0.4.schema.json),
 > [document type registry](../registry/document-types.json), [examples](../examples/).
 
 ---

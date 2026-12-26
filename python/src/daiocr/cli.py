@@ -33,7 +33,7 @@ def cmd_validate(args) -> int:
         return 2
     failed = 0
     for f in files:
-        issues = validate_file(f)
+        issues = validate_file(f, strict=args.strict, check_source=args.source)
         errors = [i for i in issues if i.level == ERROR]
         shown = issues if args.verbose else errors
         print(f"{'FAIL' if errors else 'OK  '} {f}")
@@ -137,6 +137,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("validate", help="validate files or folders")
     s.add_argument("paths", nargs="+")
     s.add_argument("-v", "--verbose", action="store_true", help="also show warnings")
+    s.add_argument("--strict", action="store_true", help="fail also when a check cannot be performed")
+    s.add_argument("--source", action="store_true", help="also compare the original document with its SHA-256")
     s.set_defaults(func=cmd_validate)
 
     s = sub.add_parser("show", help="print a readable summary of one file")

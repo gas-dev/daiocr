@@ -9,6 +9,19 @@ using System.Text.RegularExpressions;
 
 namespace Duevio.Daiocr
 {
+    /// <summary>Result of <see cref="DaiocrFiles.VerifySource"/>.</summary>
+    public enum SourceVerification
+    {
+        /// <summary>The original is the file that was processed.</summary>
+        Match,
+        /// <summary>The original is not the file that was processed.</summary>
+        Mismatch,
+        /// <summary>There is no original next to the sidecar.</summary>
+        Missing,
+        /// <summary>The sidecar has no usable <c>source.sha256</c>.</summary>
+        Unverified,
+    }
+
     /// <summary>File-system rules of the format: naming, discovery, history (SPEC §3, §3.1), load and save.</summary>
     public static class DaiocrFiles
     {
@@ -85,7 +98,26 @@ namespace Duevio.Daiocr
             };
         }
 
+        private static readonly Regex Sha256Hex = new Regex("^[0-9a-fA-F]{64}$", RegexOptions.Compiled);
+
+        /// <summary>Compare the original document with the hash in its sidecar; <paramref name="path"/> may be either of the two.
+        /// Throws if the sidecar itself cannot be read.</summary>
+        public static SourceVerification VerifySource(string path)
+        {
+            string sc = SidecarPath(path);
+            var root = JsonNode.Parse(File.ReadAllText(sc, Encoding.UTF8)) as JsonObject;
+            string original = OriginalPath(sc);
+            if (!File.Exists(original)) return SourceVerification.Missing;
+            string? expected = root?["source"] is JsonObject source && source["sha256"] is JsonValue v
+                               && v.TryGetValue<string>(out var s) ? s : null;
+            if (expected == null || !Sha256Hex.IsMatch(expected)) return SourceVerification.Unverified;
+            return string.Equals(Sha256Of(original), expected, StringComparison.OrdinalIgnoreCase)
+                ? SourceVerification.Match : SourceVerification.Mismatch;
+        }
+
         /// <summary>Write the sidecar of <paramref name="original"/> following SPEC §3.1 and return its path.</summary>
+        /// <remarks>The new file is fully written first and then replaces the current one: if writing fails, the current
+        /// sidecar stays valid and in place.</remarks>
         /// <param name="keepHistory">Rename an existing sidecar to <c>.daiocr.oldN</c> instead of overwriting it.</param>
         /// <param name="maxHistory">Keep only the N most recent history files.</param>
         /// <param name="setRevision">Set <c>processing.revision</c> to the previous revision + 1.</param>
@@ -106,22 +138,34 @@ namespace Duevio.Daiocr
                 else node["processing"] = new JsonObject { ["revision"] = rev };
             }
 
-            if (exists && keepHistory)
+            string tmp = sc + ".tmp-" + Guid.NewGuid().ToString("N");
+            try
             {
-                var olds = HistoryFiles(sc);
-                int last = olds.Count == 0 ? 0 : int.Parse(History.Match(Path.GetFileName(olds[olds.Count - 1])).Groups["n"].Value);
-                File.Move(sc, sc + ".old" + (last + 1));
-                if (maxHistory.HasValue)
+                File.WriteAllText(tmp, node.ToJsonString(DaiocrJson.Options) + "\n", Utf8NoBom);
+                if (exists)
                 {
-                    olds = HistoryFiles(sc);
-                    foreach (var old in olds.Take(Math.Max(0, olds.Count - maxHistory.Value))) File.Delete(old);
+                    string? history = null;
+                    if (keepHistory)
+                    {
+                        var olds = HistoryFiles(sc);
+                        int last = olds.Count == 0 ? 0 : int.Parse(History.Match(Path.GetFileName(olds[olds.Count - 1])).Groups["n"].Value);
+                        history = sc + ".old" + (last + 1);
+                    }
+                    File.Replace(tmp, sc, history, ignoreMetadataErrors: true);   // one step; the current file becomes the history file
                 }
+                else File.Move(tmp, sc);
+            }
+            catch
+            {
+                if (File.Exists(sc) || !exists) File.Delete(tmp);   // otherwise the new content is the only current copy: keep it
+                throw;
             }
 
-            string tmp = sc + ".tmp-" + Guid.NewGuid().ToString("N");
-            File.WriteAllText(tmp, node.ToJsonString(DaiocrJson.Options) + "\n", Utf8NoBom);
-            if (File.Exists(sc)) File.Delete(sc);
-            File.Move(tmp, sc);
+            if (exists && keepHistory && maxHistory.HasValue)
+            {
+                var olds = HistoryFiles(sc);
+                foreach (var old in olds.Take(Math.Max(0, olds.Count - maxHistory.Value))) File.Delete(old);
+            }
             return sc;
         }
 

@@ -40,6 +40,7 @@ from .files import (
     save,
     sha256_of,
     make_source,
+    verify_source,
 )
 from .registry import Registry, DocumentTypeEntry, registry
 from .validation import Issue, validate, validate_file
@@ -55,7 +56,7 @@ __all__ = [
     "DaiocrFile", "DocumentType", "DocumentPart", "Identifier", "Affiliation", "Person",
     "Organization", "Page", "Notice", "Step", "STEP_NAMES",
     "SUFFIX", "sidecar_path", "original_path", "is_sidecar", "is_history_file", "find_sidecars",
-    "history_files", "load", "load_folder", "save", "sha256_of", "make_source",
+    "history_files", "load", "load_folder", "save", "sha256_of", "make_source", "verify_source",
     "Registry", "DocumentTypeEntry", "registry",
     "Issue", "validate", "validate_file",
     "to_record", "export_csv", "ai",

@@ -52,6 +52,9 @@ keeping the previous content as history, use `daiocr.migrate_file(path)` or `dai
 ```python
 issues = daiocr.validate_file("scans/id_card.pdf.daiocr")
 errors = [i for i in issues if i.level == "error"]
+
+daiocr.validate_file(path, strict=True)        # a check that cannot run (e.g. jsonschema missing) is an error
+daiocr.verify_source("scans/id_card.pdf")      # "match" | "mismatch" | "missing" | "unverified" (SHA-256 of the original)
 ```
 
 Beyond the JSON Schema it checks: pages vs `page_count`, `type_id` vs the registry, page coverage of
@@ -64,7 +67,7 @@ path = daiocr.save(document_dict, "scans/id_card.pdf", max_history=10)
 ```
 
 The existing sidecar becomes `id_card.pdf.daiocr.oldN`, `processing.revision` is incremented, the new file is
-written atomically. `daiocr.make_source(original, page_count)` builds the `source` block (name, MIME type, size, SHA-256).
+written completely before it replaces the current one. `daiocr.make_source(original, page_count)` builds the `source` block (name, MIME type, size, SHA-256).
 
 ## Produce with an AI model
 
@@ -75,7 +78,8 @@ system = ai.system_prompt()        # official instructions (ai/INSTRUCTIONS.md)
 tool = ai.tool_definition()        # {name, description, input_schema}
 user = ai.user_message(page_texts, generated_language="en", file_name="scan.pdf")
 # ... call your model ...
-doc = ai.assemble(model_json, source=daiocr.make_source("scan.pdf", len(page_texts)))
+doc = ai.assemble(model_json, source=daiocr.make_source("scan.pdf", len(page_texts)),
+                  pages=page_texts)   # the OCR text goes in the file unchanged, not the model's copy
 ```
 
 Complete flow: [samples/generate_with_llm.py](samples/generate_with_llm.py).
@@ -84,6 +88,7 @@ Complete flow: [samples/generate_with_llm.py](samples/generate_with_llm.py).
 
 ```
 daiocr validate scans/            # validate files or folders (exit code 1 on errors)
+daiocr validate --strict --source scans/   # every check must run, and the originals must match their SHA-256
 daiocr show scan.pdf.daiocr       # readable summary (--text for page text)
 daiocr export scans/ --csv out.csv
 daiocr types                      # document type registry

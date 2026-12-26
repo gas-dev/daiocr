@@ -43,6 +43,7 @@ def main() -> None:
     doc = ai.assemble(
         content,
         source=daiocr.make_source(original, page_count=len(pages)),
+        pages=pages,  # the OCR text goes in the file unchanged, whatever the model returned
         producer={"name": "my-app", "version": "1.0.0"},
         ocr_engine={"name": "my-ocr", "version": "1.0"},
         ai_engine={"name": "my-llm", "version": "2026-11"},
