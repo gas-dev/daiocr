@@ -443,3 +443,45 @@ def test_name_without_table_stops_the_migration():
     raw["key_entities"]["persons"][0]["full_name"] = "王小明"
     with pytest.raises(NameNotConvertible):
         daiocr.migrate(raw)
+
+
+def test_portable_content_schema():
+    """Structured-output variant: same content, minus keywords that engines such as Mistral OCR reject."""
+    portable = ai.portable_content_schema()
+    text = json.dumps(portable)
+    assert '"uniqueItems"' not in text
+    def walk(node):
+        if isinstance(node, dict):
+            assert not ("propertyNames" in node and isinstance(node.get("additionalProperties"), dict))
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(portable)
+    # same blocks as the official content schema; the generated file is in sync
+    assert list(portable["properties"]) == list(ai.content_schema()["properties"])
+    assert json.loads((EXAMPLES.parent / "ai" / "structured-output-schema.json").read_text(encoding="utf-8")) == portable
+    # without pages, for engines that run OCR and extraction in one call
+    no_pages = ai.portable_content_schema(include_pages=False)
+    assert "pages" not in no_pages["properties"] and "pages" not in no_pages["required"]
+    # the official content is valid against the looser portable schema
+    try:
+        import jsonschema
+    except ImportError:
+        return
+    for f in sorted(EXAMPLES.glob("*.daiocr")):
+        full = json.loads(f.read_text(encoding="utf-8"))
+        content = {k: v for k, v in full.items() if k not in ai.PRODUCER_BLOCKS}
+        assert list(jsonschema.Draft202012Validator(portable).iter_errors(content)) == [], f.name
+
+
+def test_content_schema_accepts_official_examples():
+    """The schema given to models must accept real content: no rule may depend on the producer blocks."""
+    jsonschema = pytest.importorskip("jsonschema")
+    schema = ai.content_schema()
+    assert "processing" not in json.dumps(schema.get("allOf", []))
+    for f in sorted(EXAMPLES.glob("*.daiocr")):
+        full = json.loads(f.read_text(encoding="utf-8"))
+        content = {k: v for k, v in full.items() if k not in ai.PRODUCER_BLOCKS}
+        assert list(jsonschema.Draft202012Validator(schema).iter_errors(content)) == [], f.name

@@ -6,6 +6,7 @@ Everything a language model needs to write correct `.daiocr` files, with any pro
 |---|---|
 | [INSTRUCTIONS.md](INSTRUCTIONS.md) | **System prompt**: the step-by-step procedure (classify, summarize, key entities, data, pages, missing values, warnings) and a final checklist |
 | [tool-definition.json](tool-definition.json) | **Tool / function / structured-output definition** `{name, description, input_schema}`. The schema is the official one minus `daiocr_version`, `source` and `processing`, which your program fills in |
+| [structured-output-schema.json](structured-output-schema.json) | **Portable response schema** for engines that reject the official one (e.g. Mistral OCR document annotation): same content, minus `uniqueItems` and one `propertyNames`. See [docs/structured-output.md](../docs/structured-output.md) |
 | [../registry/document-types.json](../registry/document-types.json) | Source of `type_id` / `category` / `subtype` |
 | [../examples/](../examples/) | Few-shot examples (all fictitious) |
 
@@ -26,8 +27,15 @@ A complete script: [python/samples/generate_with_llm.py](../python/samples/gener
 - **Anthropic Messages API:** pass the definition as is in `tools` and force it with
   `tool_choice: {"type": "tool", "name": "write_daiocr"}`.
 - **OpenAI-style APIs:** wrap it as `{"type": "function", "function": {"name", "description", "parameters": input_schema}}`.
-  Strict structured-output modes that do not support `allOf` / `if` / `then` can drop those keywords: the validator
-  still enforces them afterwards.
+  If the strict structured-output mode rejects the schema, use [structured-output-schema.json](structured-output-schema.json)
+  as `parameters` / `response_format` schema.
+- **Mistral OCR (document annotation):** OCR and extraction in one call. Pass
+  `daiocr.ai.portable_content_schema(include_pages=False)` as `document_annotation_format`
+  (`{"type": "json_schema", "json_schema": {"name": "daiocr", "schema": ...}}`) and `INSTRUCTIONS.md` as
+  `document_annotation_prompt`; build `pages` from the OCR response, then `assemble()` and `validate()`.
+  The official schema is rejected (`uniqueItems`, `propertyNames`); the portable one is accepted by `mistral-ocr-4-1`
+  and `mistral-ocr-2512`. Details and the tested keyword list: [docs/structured-output.md](../docs/structured-output.md).
 - **Agents with web access:** point them to [AGENTS.md](../AGENTS.md) or [llms.txt](../llms.txt).
 
-`tool-definition.json` is generated from the schema by `python tools/check_repo.py --fix`; do not edit it by hand.
+`tool-definition.json` and `structured-output-schema.json` are generated from the schema by
+`python tools/check_repo.py --fix`; do not edit them by hand.

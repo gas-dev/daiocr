@@ -31,6 +31,15 @@ Purpose: carry in the file the data that EU AML rules ask for (Regulation (EU) 2
 - Roles `secretary`, `judicial_representative`, `trustee`, `settlor`, `protector`, `beneficiary`.
 - Schema `schema/daiocr-0.4.schema.json`; reference conversions `tests/fixtures/v0.1-to-0.4/`, `v0.2-to-0.4/`,
   `v0.3-to-0.4/`; legacy files `tests/fixtures/v0.3/`; SPEC 0.3 archived in `spec/archive/SPEC-0.3.md`.
+- AI kit: `ai/structured-output-schema.json` and `daiocr.ai.portable_content_schema()` — the content schema for
+  structured-output engines that reject the official one (verified with Mistral OCR 4.1 and OCR 3 document annotation);
+  `include_pages=False` for engines that run OCR and extraction in one call. Guide: [docs/structured-output.md](docs/structured-output.md).
+
+### Fixed
+- AI kit: `content_schema()` / `ai/tool-definition.json` no longer contain the conditional rules on `processing.steps`.
+  Without `processing` in the model's answer those `if` were always true and forced empty results (`summary: ""`,
+  no key entities, `data: null`) on engines that enforce `if` / `then`. The rules are still checked by the validator
+  on the merged file.
 
 ### Changed
 - Officers' `person` becomes `party_person`: adds `given_names`, `surname`, `birth_place`, `birth_country`,

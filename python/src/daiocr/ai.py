@@ -51,7 +51,54 @@ def content_schema() -> Dict[str, Any]:
         s["properties"].pop(block, None)
         if block in s["required"]:
             s["required"].remove(block)
+    # Conditional rules on producer blocks (e.g. "if processing.steps.summary is not_performed then summary = ''")
+    # cannot be evaluated without those blocks: an `if` on a missing property is vacuously true, so the `then`
+    # would always apply and force empty results. They stay in the full schema and are checked by validate().
+    if "allOf" in s:
+        s["allOf"] = [r for r in s["allOf"]
+                      if not any(b in ((r.get("if") or {}).get("properties") or {}) for b in PRODUCER_BLOCKS)]
+        if not s["allOf"]:
+            del s["allOf"]
     s["title"] = "Content of a .daiocr file (producer blocks excluded)"
+    return s
+
+
+# JSON Schema keywords that structured-output engines reject. Verified on 2026-12-14 with Mistral OCR
+# document annotation (mistral-ocr-4-1, mistral-ocr-2512); see docs/structured-output.md.
+# - "uniqueItems": rejected on its own.
+# - "propertyNames" together with a schema in "additionalProperties": rejected (each one alone is accepted).
+# Everything else the official schema uses ($ref/$defs, allOf/oneOf, if/then/else, const, enum, pattern,
+# minimum/maximum, minLength/maxLength, minItems/maxItems, type lists with "null") is accepted.
+PORTABLE_DROPPED = ("uniqueItems",)
+
+
+def _portable(node: Any) -> Any:
+    if isinstance(node, list):
+        return [_portable(v) for v in node]
+    if not isinstance(node, dict):
+        return node
+    out = {k: _portable(v) for k, v in node.items() if k not in PORTABLE_DROPPED}
+    if "propertyNames" in out and isinstance(out.get("additionalProperties"), dict):
+        del out["propertyNames"]
+    return out
+
+
+def portable_content_schema(include_pages: bool = True) -> Dict[str, Any]:
+    """:func:`content_schema` without the few keywords that structured-output engines reject.
+
+    Use it as the response / annotation schema when the provider refuses the official one; the output must
+    still be validated with :func:`daiocr.validate`, which enforces the dropped rules
+    (unique page numbers in ``documents[].pages``, field-path syntax of ``unreadable_fields`` keys).
+
+    ``include_pages=False`` removes ``pages`` for engines that run OCR and extraction in one call
+    (e.g. Mistral OCR with document annotation): the program writes ``pages`` from the OCR output
+    and the model only fills the other blocks. The validator then checks the merged document.
+    """
+    s = _portable(content_schema())
+    s["title"] = "Content of a .daiocr file, portable structured-output variant"
+    if not include_pages:
+        s["properties"].pop("pages", None)
+        s["required"] = [r for r in s.get("required", []) if r != "pages"]
     return s
 
 
